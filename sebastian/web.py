@@ -1,0 +1,203 @@
+"""The phone web page, served on localhost only for Tailscale Serve."""
+
+from __future__ import annotations
+
+import json
+import re
+from http import HTTPStatus
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from urllib.parse import urlsplit
+
+from .app import Sebastian
+from .butler import clean, number
+from .store import NotFound
+from .voice import VoiceError
+
+HOST = "127.0.0.1"
+STATIC = Path(__file__).parent / "static"
+MAX_BODY = 32 * 1024
+
+ASSETS = {
+    "/": ("index.html", "text/html; charset=utf-8"),
+    "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/style.css": ("style.css", "text/css; charset=utf-8"),
+    "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
+    "/icon.svg": ("icon.svg", "image/svg+xml"),
+}
+
+SECURITY_HEADERS = {
+    "Content-Security-Policy": (
+        "default-src 'self'; img-src 'self' data:; media-src 'self' blob:; "
+        "object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
+    ),
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+    "Cache-Control": "no-store",
+    "Cross-Origin-Resource-Policy": "same-origin",
+}
+
+HOST_PATTERN = re.compile(r"^(localhost|127\.0\.0\.1|[a-z0-9-]+(\.[a-z0-9-]+)*\.ts\.net)(:\d{1,5})?$")
+
+
+def host_allowed(host: str) -> bool:
+    return bool(HOST_PATTERN.match(host.lower()))
+
+
+class Handler(BaseHTTPRequestHandler):
+    server_version = "Sebastian"
+    sys_version = ""
+    protocol_version = "HTTP/1.1"
+    timeout = 30
+
+    @property
+    def app(self) -> Sebastian:
+        return self.server.app  # type: ignore[attr-defined]
+
+    def log_message(self, format, *args):  # noqa: A002
+        pass  # Keep request details out of the system journal.
+
+    def _send(self, status: int, body: bytes, content_type: str) -> None:
+        self.send_response(status)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(body)))
+        for name, value in SECURITY_HEADERS.items():
+            self.send_header(name, value)
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _json(self, payload, status: int = 200) -> None:
+        self._send(status, json.dumps(payload, ensure_ascii=False).encode(), "application/json; charset=utf-8")
+
+    def _error(self, status: int, message: str) -> None:
+        self.close_connection = True
+        self._json({"error": message}, status)
+
+    def _allowed(self) -> bool:
+        if not host_allowed(self.headers.get("Host", "")):
+            self._error(HTTPStatus.FORBIDDEN, "This address is not allowed.")
+            return False
+        if self.headers.get("Tailscale-Funnel-Request"):
+            self._error(HTTPStatus.FORBIDDEN, "Sebastian is private. Please turn off Tailscale Funnel.")
+            return False
+        expected = self.app.config.tailscale_user
+        if expected:
+            login = self.headers.get("Tailscale-User-Login", "")
+            if login.lower() != expected.lower():
+                self._error(HTTPStatus.FORBIDDEN, "Please open Sebastian through Tailscale.")
+                return False
+        return True
+
+    def do_GET(self) -> None:  # noqa: N802
+        if not self._allowed():
+            return
+        path = urlsplit(self.path).path
+        if path in ASSETS:
+            name, content_type = ASSETS[path]
+            self._send(200, (STATIC / name).read_bytes(), content_type)
+        elif path == "/api/state":
+            self._json(self.app.state())
+        elif path == "/api/log":
+            self._json({"entries": self.app.store.log_entries(limit=60)})
+        else:
+            self._error(HTTPStatus.NOT_FOUND, "Not found.")
+
+    def do_POST(self) -> None:  # noqa: N802
+        if not self._allowed():
+            return
+        origin = self.headers.get("Origin")
+        if origin and urlsplit(origin).netloc.lower() != self.headers.get("Host", "").lower():
+            self._error(HTTPStatus.FORBIDDEN, "Cross-site requests are not allowed.")
+            return
+        if self.headers.get("X-Sebastian") != "1" or not self.headers.get("Content-Type", "").startswith(
+            "application/json"
+        ):
+            self._error(HTTPStatus.FORBIDDEN, "Requests must come from Sebastian's page.")
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = -1
+        if not 0 < length <= MAX_BODY:
+            self._error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "That request is empty or too large.")
+            return
+        try:
+            body = json.loads(self.rfile.read(length))
+            if not isinstance(body, dict):
+                raise ValueError
+        except ValueError:
+            self._error(HTTPStatus.BAD_REQUEST, "I could not read that request.")
+            return
+
+        path = urlsplit(self.path).path
+        try:
+            if path == "/api/speak":
+                if self.app.voice is None:
+                    self._error(HTTPStatus.NOT_FOUND, "Voice is not switched on.")
+                    return
+                text = clean(body.get("text"), 8000)
+                audio = self.app.voice.speak(text)
+                voice = self.app.voice
+                self.app.store.log("voice", event="spoken", characters=len(text),
+                                   voice=getattr(voice, "last_used", voice.name))
+                self._send(200, audio, self.app.voice.content_type)
+                return
+            if path == "/api/chat":
+                message = self.app.butler.converse(body.get("text"))
+            elif path == "/api/action":
+                message = self._action(body)
+            else:
+                self._error(HTTPStatus.NOT_FOUND, "Not found.")
+                return
+        except NotFound:
+            self._error(HTTPStatus.NOT_FOUND, "I'm afraid I can't find that item.")
+            return
+        except VoiceError as exc:
+            self._error(HTTPStatus.SERVICE_UNAVAILABLE, str(exc))
+            return
+        except ValueError as exc:
+            self._error(HTTPStatus.BAD_REQUEST, str(exc))
+            return
+        self._json({"message": message, "state": self.app.state()})
+
+    def _action(self, body: dict) -> str:
+        app, s = self.app, self.app.store
+        action = body.get("action")
+        if action in ("add_task", "complete_task", "add_handoff", "finish_handoff", "remember",
+                      "add_attention", "add_goal", "change_plan", "propose_action"):
+            return app.butler.act(action, body)
+        if action == "brief":
+            app.briefer.prepare()
+            return "Your brief is up to date."
+        item_id = number(body.get("id"))
+        if action == "hand_off_task":
+            return f"I have taken on “{s.hand_off_task(item_id)['title']}”."
+        if action == "clear_attention":
+            s.clear_attention(item_id)
+            return "Cleared."
+        if action == "forget":
+            s.forget(item_id)
+            return "Removed from memory. The original entry remains in the local log."
+        if action in ("signoff", "return"):
+            item = s.decide_signoff(item_id, action == "signoff")
+            return f"“{item['title']}” is {'signed off' if action == 'signoff' else 'back in my care'}."
+        if action == "sign_off_plan":
+            goal = s.sign_off_plan(item_id)
+            return f"The plan for “{goal['title']}” is signed off."
+        if action in ("approve", "decline"):
+            decided = app.gate.decide(item_id, action == "approve", str(body.get("digest") or ""), via="tap")
+            return decided["outcome"]
+        raise ValueError("I don't recognise that action.")
+
+
+class Server(ThreadingHTTPServer):
+    daemon_threads = True
+    allow_reuse_address = True
+
+    def __init__(self, app: Sebastian, port: int):
+        self.app = app
+        super().__init__((HOST, port), Handler)
+
+
+def make_server(app: Sebastian, port: int | None = None) -> Server:
+    return Server(app, app.config.port if port is None else port)

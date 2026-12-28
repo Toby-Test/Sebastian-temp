@@ -1,0 +1,43 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.env
+secrets/
+
+# Sebastian's records stay on the machine that runs it
+data/
+store/
+*.db
+*.db-*
+*.sqlite
+*.sqlite3
+*.sqlite-*
+logs/
+*.log
+*.jsonl
+*.wav
+*.mp3
+*.consent
+
+# Voice models are downloaded at install time
+*.gguf
+*.safetensors
+voice/
+voices/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+build/
+dist/
+*.egg-info/
+
+# Editors and OS
+.DS_Store
+.idea/
+.vscode/
+*.swp

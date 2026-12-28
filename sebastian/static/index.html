@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#1d2b3a">
+  <title>Sebastian</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <header class="top">
+    <img src="/icon.svg" alt="" width="36" height="36">
+    <div class="brand">
+      <h1>Sebastian</h1>
+      <p id="status">Connecting…</p>
+    </div>
+    <button id="stop-voice" class="ghost" type="button" hidden>Stop</button>
+  </header>
+
+  <main>
+    <section id="view-brief" class="view" aria-label="Morning brief"></section>
+
+    <section id="view-chat" class="view chat" aria-label="Conversation" hidden>
+      <ol id="messages" class="messages" aria-live="polite"></ol>
+      <form id="chat-form" class="composer">
+        <label class="sr" for="chat-input">Message Sebastian</label>
+        <textarea id="chat-input" rows="1" maxlength="4000" placeholder="Message Sebastian, or type help"></textarea>
+        <button type="submit" class="primary">Send</button>
+      </form>
+    </section>
+
+    <section id="view-tasks" class="view" aria-label="Tasks" hidden></section>
+    <section id="view-approvals" class="view" aria-label="Approvals" hidden></section>
+    <section id="view-more" class="view" aria-label="Memory and goals" hidden></section>
+  </main>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+
+  <nav class="tabs" aria-label="Sections">
+    <button type="button" data-view="brief">Brief</button>
+    <button type="button" data-view="chat">Chat</button>
+    <button type="button" data-view="tasks">Tasks</button>
+    <button type="button" data-view="approvals">Approve<span id="badge" class="badge" hidden></span></button>
+    <button type="button" data-view="more">Memory</button>
+  </nav>
+</body>
+</html>
