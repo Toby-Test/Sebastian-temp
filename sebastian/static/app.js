@@ -1,12 +1,14 @@
 "use strict";
 
-const VIEWS = ["brief", "chat", "tasks", "approvals", "more"];
+const VIEWS = ["brief", "chat", "tasks", "coach", "approvals", "more"];
 let state = null;
 let view = "brief";
 let audio = null;
 let toastTimer = null;
 let sending = false;
+let recording = null;
 const drafts = {};
+const seenAlerts = new Set(JSON.parse(localStorage.getItem("sebastian-alerts") || "[]"));
 
 const $ = (id) => document.getElementById(id);
 
@@ -35,8 +37,12 @@ function toast(message, error = false) {
   toastTimer = setTimeout(() => { box.hidden = true; }, error ? 6000 : 3500);
 }
 
-async function api(path, body) {
-  const options = body === undefined ? {} : {
+async function api(path, body, raw) {
+  const options = body === undefined && raw === undefined ? {} : raw !== undefined ? {
+    method: "POST",
+    headers: { "Content-Type": "audio/wav", "X-Sebastian": "1" },
+    body: raw,
+  } : {
     method: "POST",
     headers: { "Content-Type": "application/json", "X-Sebastian": "1" },
     body: JSON.stringify(body),
@@ -59,6 +65,7 @@ async function refresh() {
   try {
     state = await (await api("/api/state")).json();
     render();
+    notifyAlerts();
   } catch (err) {
     $("status").textContent = "Not connected";
     toast(err.message, true);
@@ -161,6 +168,153 @@ function speakButton(text, cls = "small") {
   return state.voice ? button("Read aloud", () => speak(text), cls) : null;
 }
 
+function rememberAlerts(ids) {
+  ids.forEach((id) => seenAlerts.add(id));
+  localStorage.setItem("sebastian-alerts", JSON.stringify([...seenAlerts].slice(-80)));
+}
+
+async function notifyAlerts() {
+  if (!state || !("Notification" in window) || Notification.permission !== "granted") return;
+  const fresh = (state.alerts || []).filter((alert) => !seenAlerts.has(alert.id));
+  for (const alert of fresh) {
+    try {
+      const registration = await navigator.serviceWorker?.ready;
+      if (registration) {
+        await registration.showNotification(alert.title, {
+          body: alert.body, tag: alert.id, icon: "/icon.svg", data: { url: alert.url },
+        });
+      } else {
+        new Notification(alert.title, { body: alert.body, tag: alert.id, icon: "/icon.svg" });
+      }
+    } catch { /* The in-page brief still shows the same items. */ }
+  }
+  rememberAlerts((state.alerts || []).map((alert) => alert.id));
+}
+
+async function enableNotifications() {
+  if (!("Notification" in window)) {
+    toast("This browser cannot show notifications.", true);
+    return;
+  }
+  const permission = await Notification.requestPermission();
+  if (permission !== "granted") {
+    toast("Notifications stay off until you allow them.", true);
+    return;
+  }
+  if (navigator.serviceWorker) {
+    const registration = await navigator.serviceWorker.register("/sw.js");
+    if (registration.periodicSync) {
+      try { await registration.periodicSync.register("sebastian-alerts", { minInterval: 15 * 60 * 1000 }); }
+      catch { /* Periodic wake is optional. The open page still checks. */ }
+    }
+  }
+  notifyAlerts();
+  toast("I will notify you about the brief, approvals and attention items.");
+}
+
+function encodeWav(samples, rate) {
+  const buffer = new ArrayBuffer(44 + samples.length * 2);
+  const view = new DataView(buffer);
+  const write = (offset, text) => { for (let i = 0; i < text.length; i++) view.setUint8(offset + i, text.charCodeAt(i)); };
+  write(0, "RIFF");
+  view.setUint32(4, 36 + samples.length * 2, true);
+  write(8, "WAVE");
+  write(12, "fmt ");
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true);
+  view.setUint16(22, 1, true);
+  view.setUint32(24, rate, true);
+  view.setUint32(28, rate * 2, true);
+  view.setUint16(32, 2, true);
+  view.setUint16(34, 16, true);
+  write(36, "data");
+  view.setUint32(40, samples.length * 2, true);
+  samples.forEach((sample, i) => view.setInt16(44 + i * 2, sample, true));
+  return new Blob([buffer], { type: "audio/wav" });
+}
+
+function downsample(buffer, target = 16000) {
+  const input = buffer.getChannelData(0);
+  if (buffer.sampleRate === target) {
+    return Int16Array.from(input, (sample) => Math.max(-32767, Math.min(32767, sample * 32767)));
+  }
+  const ratio = buffer.sampleRate / target;
+  const length = Math.max(1, Math.round(input.length / ratio));
+  const out = new Int16Array(length);
+  for (let i = 0; i < length; i++) {
+    const sample = input[Math.min(input.length - 1, Math.round(i * ratio))];
+    out[i] = Math.max(-32767, Math.min(32767, sample * 32767));
+  }
+  return out;
+}
+
+async function toggleSpeak() {
+  const button = $("speak-in");
+  if (recording) {
+    recording.stop();
+    return;
+  }
+  if (!navigator.mediaDevices?.getUserMedia) {
+    toast("This browser cannot record speech.", true);
+    return;
+  }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    const context = new AudioContext();
+    const source = context.createMediaStreamSource(stream);
+    const processor = context.createScriptProcessor(4096, 1, 1);
+    const chunks = [];
+    processor.onaudioprocess = (event) => chunks.push(new Float32Array(event.inputBuffer.getChannelData(0)));
+    source.connect(processor);
+    processor.connect(context.destination);
+    const started = Date.now();
+    recording = {
+      stop: async () => {
+        processor.disconnect();
+        source.disconnect();
+        stream.getTracks().forEach((track) => track.stop());
+        await context.close();
+        recording = null;
+        button.classList.remove("recording");
+        button.textContent = "Speak";
+        const length = chunks.reduce((sum, part) => sum + part.length, 0);
+        const merged = new Float32Array(length);
+        let offset = 0;
+        chunks.forEach((part) => { merged.set(part, offset); offset += part.length; });
+        const fake = { sampleRate: context.sampleRate, getChannelData: () => merged };
+        if (Date.now() - started < 400 || !length) {
+          toast("Please speak for a little longer.", true);
+          return;
+        }
+        await sendSpeech(encodeWav(downsample(fake), 16000));
+      },
+    };
+    button.classList.add("recording");
+    button.textContent = "Stop";
+    toast("Listening… tap Stop when you have finished.");
+    setTimeout(() => { if (recording) recording.stop(); }, 30000);
+  } catch {
+    toast("I need the microphone to hear you.", true);
+  }
+}
+
+async function sendSpeech(blob) {
+  if (sending || !state) return;
+  sending = true;
+  renderChat();
+  try {
+    const result = await (await api("/api/listen", undefined, blob)).json();
+    state = result.state;
+    if (state.voice && result.message) speak(result.message);
+  } catch (err) {
+    toast(err.message, true);
+  } finally {
+    sending = false;
+    render();
+    if (view === "chat") window.scrollTo(0, document.body.scrollHeight);
+  }
+}
+
 // Views
 
 function renderBrief() {
@@ -168,6 +322,12 @@ function renderBrief() {
   const brief = state.brief;
   const parts = [];
   if (!state.model.connected) parts.push(el("div", { class: "card alert" }, state.model.reason));
+  if ("Notification" in window && Notification.permission !== "granted") {
+    parts.push(el("div", { class: "card" },
+      el("p", {}, "Allow notifications for the morning brief, pending approvals and other attention items."),
+      el("p", { class: "muted" }, "A notification only opens this page. It never sends mail, spends money or changes a signed-off plan."),
+      el("div", { class: "row" }, button("Allow notifications", enableNotifications, "primary"))));
+  }
   if (state.approvals.length) {
     const n = state.approvals.length;
     parts.push(el("div", { class: "card alert" },
@@ -286,6 +446,168 @@ function renderApprovals() {
   );
 }
 
+function macroLine(label, done, target) {
+  const shown = `${done || 0}${target != null ? " / " + target : ""}`;
+  return el("p", {}, `${label}: ${shown}`);
+}
+
+function renderCoach() {
+  const coach = state.coach || { domains: [], goals: [], entries: [], today: [] };
+  const profile = coach.profile || {};
+  const targets = coach.targets || {};
+  const todayMacros = coach.today_macros || {};
+  const domain = el("select", { "aria-label": "Coaching area" },
+    ...(coach.domains || []).map((item) => el("option", { value: item.id }, item.label)));
+  const note = field("coach-note", "What did you do?", { multiline: true });
+  const value = field("coach-value", "Progress value, if you have one", { required: false, max: 20 });
+  const goalPick = el("select", { "aria-label": "Tracked goal" },
+    el("option", { value: "" }, "No tracked goal"),
+    ...(coach.goals || []).map((goal) => el("option", { value: String(goal.id) }, `${goal.id}. ${goal.title}`)));
+  const kcal = field("kcal", "kcal", { required: false, max: 8 });
+  const protein = field("protein", "Protein g", { required: false, max: 8 });
+  const carbs = field("carbs", "Carbs g", { required: false, max: 8 });
+  const fat = field("fat", "Fat g", { required: false, max: 8 });
+  const meal = field("macro-note", "Meal or note, optional", { required: false });
+  const title = field("coach-goal", "Fitness or training goal");
+  const goalDomain = el("select", { "aria-label": "Goal area" },
+    ...(coach.domains || []).map((item) => el("option", { value: item.id }, item.label)));
+  const target = field("coach-target", "Target, if numeric", { required: false, max: 20 });
+  const unit = field("coach-unit", "Unit, such as km", { required: false, max: 40 });
+  const plan = field("coach-plan", "Current approach", { multiline: true, required: false, max: 2000 });
+  const lower = el("input", { type: "checkbox" });
+  const weight = field("profile-weight", "Weight kg", { required: false, max: 8, initial: profile.weight_kg ?? "" });
+  const height = field("profile-height", "Height cm", { required: false, max: 8, initial: profile.height_cm ?? "" });
+  const sex = field("profile-sex", "Sex", { required: false, max: 40, initial: profile.sex || "" });
+  const notes = field("profile-notes", "Training notes", { multiline: true, required: false, max: 2000, initial: profile.notes || "" });
+  const mobility = field("profile-mobility", "Mobility", { multiline: true, required: false, max: 500, initial: profile.mobility || "" });
+  const phaseNotes = field("profile-phase-notes", "Goal phase notes", { multiline: true, required: false, max: 500, initial: profile.phase_notes || "" });
+  const phase = el("select", { "aria-label": "Goal phase" },
+    ...(coach.phases || []).map((item) => el("option", {
+      value: item.id, selected: item.id === (profile.phase || "mass"),
+    }, item.label)));
+  const targetKcal = field("target-kcal", "Target kcal", { required: false, max: 8, initial: targets.kcal ?? "" });
+  const targetProtein = field("target-protein", "Target protein g", { required: false, max: 8, initial: targets.protein ?? "" });
+  const targetCarbs = field("target-carbs", "Target carbohydrate g", { required: false, max: 8, initial: targets.carbs ?? "" });
+  const targetFat = field("target-fat", "Target fat g", { required: false, max: 8, initial: targets.fat ?? "" });
+  const moreFat = el("input", { type: "checkbox" });
+  moreFat.checked = Boolean(profile.accepts_more_fat);
+  const measureKind = el("select", { "aria-label": "Measurement" },
+    ...(coach.measurements || []).map((item) => el("option", { value: item.id }, `${item.label} (${item.unit})`)));
+  const measureValue = field("measure-value", "Measurement value", { required: false, max: 8 });
+  const exercise = field("set-exercise", "Exercise");
+  const setNumber = field("set-number", "Set number", { required: false, max: 4 });
+  const reps = field("set-reps", "Reps", { required: false, max: 4 });
+  const load = field("set-load", "Load kg", { required: false, max: 8 });
+  const how = field("set-how", "How did the set go?", { multiline: true });
+  const phaseLabel = ((coach.phases || []).find((item) => item.id === profile.phase) || {}).label || profile.phase;
+
+  $("view-coach").replaceChildren(
+    el("div", {}, el("h2", {}, "Coach"),
+      el("p", { class: "muted" }, "Records stay on this machine. A stalled goal proposes a changed approach. Signed-off plans still wait for approval.")),
+    card("Profile and phase",
+      profile.weight_kg || profile.height_cm
+        ? el("p", {}, `${profile.weight_kg ?? "?"} kg · ${profile.height_cm ?? "?"} cm${profile.sex ? " · " + profile.sex : ""}`)
+        : el("p", { class: "muted" }, "No profile saved yet."),
+      phaseLabel ? el("p", { class: "muted" }, `Phase: ${phaseLabel}`) : null,
+      profile.phase_notes ? el("p", { class: "muted pre" }, profile.phase_notes) : null,
+      profile.notes ? el("p", { class: "muted pre" }, profile.notes) : null,
+      profile.mobility ? el("p", { class: "muted pre" }, profile.mobility) : null,
+      form([
+        weight, height, sex, phase, phaseNotes, notes, mobility,
+        el("div", { class: "row tight" }, targetKcal, targetProtein, targetCarbs, targetFat),
+        el("label", { class: "check" }, moreFat, "Extra fat is acceptable"),
+      ], "Save profile", () => submitDraft("save_coach_profile", {
+        weight_kg: weight.value || undefined, height_cm: height.value || undefined, sex: sex.value,
+        phase: phase.value, phase_notes: phaseNotes.value, notes: notes.value, mobility: mobility.value,
+        kcal: targetKcal.value || undefined, protein: targetProtein.value || undefined,
+        carbs: targetCarbs.value || undefined, fat: targetFat.value || undefined,
+        accepts_more_fat: moreFat.checked,
+      }, ["profile-weight", "profile-height", "profile-sex", "profile-notes", "profile-mobility",
+        "profile-phase-notes", "target-kcal", "target-protein", "target-carbs", "target-fat"]))),
+    card("Today's macros",
+      todayMacros.logged || targets.kcal != null
+        ? el("div", {},
+          macroLine("kcal", todayMacros.kcal, targets.kcal),
+          macroLine("Protein g", todayMacros.protein, targets.protein),
+          macroLine("Carbohydrate g", todayMacros.carbs, targets.carbs),
+          macroLine("Fat g", todayMacros.fat, targets.fat))
+        : el("p", { class: "muted" }, "No macros logged yet today."),
+      form([el("div", { class: "row tight" }, kcal, protein, carbs, fat), meal], "Save macros",
+        () => submitDraft("log_macros", {
+          kcal: kcal.value || undefined, protein: protein.value || undefined,
+          carbs: carbs.value || undefined, fat: fat.value || undefined, note: meal.value,
+        }, ["kcal", "protein", "carbs", "fat", "macro-note"]))),
+    card("Measurements",
+      list(coach.recent_measurements || [], (item) => [
+        el("div", {}, `${item.kind.replace("_", " ")}: ${item.value} ${item.unit}`),
+        el("p", { class: "muted" }, item.day),
+      ], "No measurements yet."),
+      form([measureKind, measureValue], "Save measurement",
+        () => submitDraft("log_measurement", { kind: measureKind.value, value: measureValue.value },
+          ["measure-value"]))),
+    card("Sets",
+      list(coach.today_sets || [], (item) => [
+        el("div", {}, `${item.exercise}${item.reps != null ? " · " + item.reps + " reps" : ""}${item.load_kg != null ? " · " + item.load_kg + " kg" : ""}`),
+        el("p", { class: "muted" }, item.how),
+      ], "No sets logged yet today."),
+      form([exercise, setNumber, reps, load, how], "Save set",
+        () => submitDraft("log_set", {
+          exercise: exercise.value, set_number: setNumber.value || undefined,
+          reps: reps.value || undefined, load_kg: load.value || undefined, how: how.value,
+        }, ["set-exercise", "set-number", "set-reps", "set-load", "set-how"]))),
+    card("Recovery",
+      coach.session
+        ? el("p", { class: "pre" }, `${coach.session.status.replace("_", " ")}: ${coach.session.proposal}`)
+        : el("p", { class: "muted" }, "If you are sore or too tired, I can propose a lighter session for today."),
+      el("div", { class: "row" },
+        button("I'm sore", () => act("propose_lighter", { reason: "sore" })),
+        button("I'm too tired", () => act("propose_lighter", { reason: "tired" })))),
+    card("Today",
+      list(coach.today || [], (entry) => [
+        el("div", {}, `${(coach.domains.find((d) => d.id === entry.domain) || {}).label || entry.domain}: ${entry.note}`),
+        entry.value != null ? el("p", { class: "muted" }, `Value ${entry.value}`) : null,
+      ], "Nothing logged yet today.")),
+    card("Log an entry",
+      form([domain, note, goalPick, value], "Save entry",
+        () => submitDraft("log_coach", {
+          domain: domain.value, note: note.value, goal_id: goalPick.value || undefined,
+          value: value.value || undefined,
+        }, ["coach-note", "coach-value"]))),
+    card("Tracked goals",
+      list(coach.goals || [], (goal) => {
+        const key = `coach-plan-${goal.id}`;
+        const edit = field(key, "Plan", { multiline: true, max: 2000, initial: goal.plan });
+        return [
+          el("div", {}, el("span", { class: "num" }, `${goal.id}.`), goal.title,
+            el("span", { class: "tag" }, (coach.domains.find((d) => d.id === goal.domain) || {}).label || goal.domain),
+            goal.signed_off ? el("span", { class: "tag" }, "signed off") : null,
+            goal.stalled ? el("span", { class: "tag" }, "stalled") : null),
+          goal.target != null ? el("p", { class: "muted" }, `Target ${goal.target}${goal.unit ? " " + goal.unit : ""}`) : null,
+          goal.plan ? el("p", { class: "muted pre" }, goal.plan) : null,
+          goal.proposed ? el("p", { class: "pre" }, `Proposed: ${goal.proposed}`) : null,
+          el("details", { open: drafts[key] !== undefined },
+            el("summary", { class: "muted" }, goal.signed_off ? "Propose a change" : "Edit approach"),
+            form([edit], goal.signed_off ? "Request change" : "Save approach",
+              () => submitDraft("change_coach_plan", { id: goal.id, plan: edit.value }, [key]))),
+          !goal.signed_off && goal.plan ? el("div", { class: "row tight" },
+            button("Sign off plan", () => act("sign_off_coach_plan", { id: goal.id }))) : null,
+        ];
+      }, "No tracked coaching goals."),
+      el("div", { class: "row" }, form([
+        title, goalDomain, target, unit, plan,
+        el("label", { class: "check" }, lower, "Lower is better"),
+      ], "Add goal", () => submitDraft("add_coach_goal", {
+        title: title.value, domain: goalDomain.value, target: target.value || undefined,
+        unit: unit.value, plan: plan.value, lower_better: lower.checked,
+      }, ["coach-goal", "coach-target", "coach-unit", "coach-plan"])))),
+    card("Recent entries",
+      list(coach.entries || [], (entry) => [
+        el("div", { class: "muted" }, `${entry.day} · ${(coach.domains.find((d) => d.id === entry.domain) || {}).label || entry.domain}`),
+        el("div", {}, entry.note),
+      ], "No coaching entries yet.")),
+  );
+}
+
 function renderMore() {
   const memory = field("memory", "Something for me to remember", { multiline: true });
   const goal = field("goal", "New goal");
@@ -347,9 +669,11 @@ function render() {
   const badge = $("badge");
   badge.hidden = !state.approvals.length;
   badge.textContent = state.approvals.length;
+  $("speak-in").hidden = !state.listen;
   renderBrief();
   renderChat();
   renderTasks();
+  renderCoach();
   renderApprovals();
   renderMore();
 }
@@ -400,9 +724,12 @@ for (const tab of document.querySelectorAll(".tabs button")) {
   tab.addEventListener("click", () => show(tab.dataset.view));
 }
 $("stop-voice").addEventListener("click", stopVoice);
+$("speak-in").addEventListener("click", toggleSpeak);
 document.addEventListener("visibilitychange", () => {
   const editing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);
   if (document.visibilityState === "visible" && !sending && !editing) refresh();
 });
+if (navigator.serviceWorker) navigator.serviceWorker.register("/sw.js").catch(() => {});
+setInterval(() => { if (document.visibilityState === "visible" && !sending) refresh(); }, 60000);
 
 refresh().then(() => show(location.hash.slice(1)));

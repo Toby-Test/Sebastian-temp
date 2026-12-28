@@ -23,12 +23,18 @@ class Briefer:
         self.gateway = gateway
         self.zone = zone
         self.at = at
+        self.coach = None
 
     def local_now(self) -> datetime:
         return self.store.clock().astimezone(self.zone)
 
     def build(self) -> dict:
-        """Goals, including long-range ones, are deliberately left out."""
+        """Goals, including long-range ones, are deliberately left out.
+
+        Coach items appear only when they are already tasks or attention items.
+        """
+        if self.coach is not None:
+            self.coach.review()
         now = self.local_now()
         tasks = self.store.tasks()
         own = [t for t in tasks if not t["can_hand_off"]]

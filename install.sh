@@ -65,12 +65,13 @@ mkdir -p \
   "$DATA/tmp" \
   "$STORE" \
   "$VOICE_DIR" \
+  "$DATA/listen" \
   "$DATA/voices" \
   "$DATA/voice-samples" \
   "$CONF_DIR" \
   "$UNITS" \
   "$BIN"
-chmod 700 "$DATA" "$CONF_DIR" "$STORE" "$VOICE_DIR" "$DATA/tmp"
+chmod 700 "$DATA" "$CONF_DIR" "$STORE" "$VOICE_DIR" "$DATA/listen" "$DATA/tmp"
 if [ -n "${TMPDIR:-}" ]; then
   mkdir -p "$TMPDIR"
 fi
@@ -210,6 +211,29 @@ if [ "$voice" != off ]; then
   fi
 fi
 
+# ---------------------------------------------------------------- spoken input
+
+say "Spoken input (optional)"
+note "Sebastian can hear you on the phone page. Speech is transcribed on this machine."
+note "A spoken yes never approves anything. Approvals stay a tap or a typed command."
+listen_default=y
+[ "$(existing SEBASTIAN_LISTEN)" = off ] && listen_default=n
+if yes_no "Turn on spoken input? It downloads about 40 MB." "$listen_default"; then
+  listen=vosk
+else
+  listen=off
+fi
+LISTEN_DIR="$DATA/listen"
+if [ "$listen" = vosk ]; then
+  "$UV" pip install --quiet --python "$VENV/bin/python" "vosk==0.3.45"
+  if SEBASTIAN_LISTEN_DIR="$LISTEN_DIR/vosk-model-small-en-us-0.15" "$VENV/bin/sebastian" listen-setup; then
+    note "Spoken input is ready. The phone page will ask for the microphone."
+  else
+    note "Spoken input is switched off for now. Run this installer again later to retry."
+    listen=off
+  fi
+fi
+
 # ---------------------------------------------------------------- settings
 
 cap="$(existing SEBASTIAN_MONTHLY_CAP_USD)"
@@ -231,6 +255,8 @@ SEBASTIAN_VOICE_DIR=$VOICE_DIR
 SEBASTIAN_VOICE_KEY=$voice_key
 SEBASTIAN_VOICE_MIN_SPEED=${voice_speed:-1.0}
 SEBASTIAN_VOICE_CLONE=$voice_clone
+SEBASTIAN_LISTEN=$listen
+SEBASTIAN_LISTEN_DIR=$LISTEN_DIR/vosk-model-small-en-us-0.15
 EOF
 chmod 600 "$new_conf"
 mv "$new_conf" "$CONF"
@@ -413,5 +439,6 @@ fi
 note "Never use 'tailscale funnel' for Sebastian."
 
 say "Done"
-note "Run this installer again at any time to change the key, the brief time or the voice."
+note "On the phone, add Sebastian to the home screen and allow notifications."
+note "Run this installer again at any time to change the key, the brief time, the voice or spoken input."
 note "Your records are kept when you reinstall."

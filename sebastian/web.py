@@ -11,16 +11,20 @@ from urllib.parse import urlsplit
 
 from .app import Sebastian
 from .butler import clean, number
+from .listen import ListenError
+from .notify import alerts
 from .store import NotFound
 from .voice import VoiceError
 
 HOST = "127.0.0.1"
 STATIC = Path(__file__).parent / "static"
 MAX_BODY = 32 * 1024
+MAX_AUDIO = 2 * 1024 * 1024
 
 ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/sw.js": ("sw.js", "text/javascript; charset=utf-8"),
     "/style.css": ("style.css", "text/css; charset=utf-8"),
     "/manifest.webmanifest": ("manifest.webmanifest", "application/manifest+json"),
     "/icon.svg": ("icon.svg", "image/svg+xml"),
@@ -48,7 +52,7 @@ class Handler(BaseHTTPRequestHandler):
     server_version = "Sebastian"
     sys_version = ""
     protocol_version = "HTTP/1.1"
-    timeout = 30
+    timeout = 60
 
     @property
     def app(self) -> Sebastian:
@@ -97,6 +101,8 @@ class Handler(BaseHTTPRequestHandler):
             self._send(200, (STATIC / name).read_bytes(), content_type)
         elif path == "/api/state":
             self._json(self.app.state())
+        elif path == "/api/alerts":
+            self._json({"alerts": alerts(self.app)})
         elif path == "/api/log":
             self._json({"entries": self.app.store.log_entries(limit=60)})
         else:
@@ -109,15 +115,27 @@ class Handler(BaseHTTPRequestHandler):
         if origin and urlsplit(origin).netloc.lower() != self.headers.get("Host", "").lower():
             self._error(HTTPStatus.FORBIDDEN, "Cross-site requests are not allowed.")
             return
-        if self.headers.get("X-Sebastian") != "1" or not self.headers.get("Content-Type", "").startswith(
-            "application/json"
-        ):
+        if self.headers.get("X-Sebastian") != "1":
             self._error(HTTPStatus.FORBIDDEN, "Requests must come from Sebastian's page.")
             return
+        path = urlsplit(self.path).path
+        content_type = self.headers.get("Content-Type", "")
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             length = -1
+        if path == "/api/listen":
+            if not content_type.startswith("audio/wav"):
+                self._error(HTTPStatus.FORBIDDEN, "Requests must come from Sebastian's page.")
+                return
+            if not 0 < length <= MAX_AUDIO:
+                self._error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "That request is empty or too large.")
+                return
+            self._listen(self.rfile.read(length))
+            return
+        if not content_type.startswith("application/json"):
+            self._error(HTTPStatus.FORBIDDEN, "Requests must come from Sebastian's page.")
+            return
         if not 0 < length <= MAX_BODY:
             self._error(HTTPStatus.REQUEST_ENTITY_TOO_LARGE, "That request is empty or too large.")
             return
@@ -129,7 +147,6 @@ class Handler(BaseHTTPRequestHandler):
             self._error(HTTPStatus.BAD_REQUEST, "I could not read that request.")
             return
 
-        path = urlsplit(self.path).path
         try:
             if path == "/api/speak":
                 if self.app.voice is None:
@@ -155,6 +172,9 @@ class Handler(BaseHTTPRequestHandler):
         except VoiceError as exc:
             self._error(HTTPStatus.SERVICE_UNAVAILABLE, str(exc))
             return
+        except ListenError as exc:
+            self._error(HTTPStatus.BAD_REQUEST, str(exc))
+            return
         except ValueError as exc:
             self._error(HTTPStatus.BAD_REQUEST, str(exc))
             return
@@ -164,7 +184,10 @@ class Handler(BaseHTTPRequestHandler):
         app, s = self.app, self.app.store
         action = body.get("action")
         if action in ("add_task", "complete_task", "add_handoff", "finish_handoff", "remember",
-                      "add_attention", "add_goal", "change_plan", "propose_action"):
+                      "add_attention", "add_goal", "change_plan", "propose_action",
+                      "add_coach_goal", "log_coach", "change_coach_plan", "sign_off_coach_plan",
+                      "save_coach_profile", "set_coach_phase", "log_macros", "log_measurement",
+                      "log_set", "propose_lighter"):
             return app.butler.act(action, body)
         if action == "brief":
             app.briefer.prepare()
@@ -188,6 +211,25 @@ class Handler(BaseHTTPRequestHandler):
             decided = app.gate.decide(item_id, action == "approve", str(body.get("digest") or ""), via="tap")
             return decided["outcome"]
         raise ValueError("I don't recognise that action.")
+
+    def _listen(self, wav: bytes) -> None:
+        if self.app.listener is None:
+            self._error(HTTPStatus.NOT_FOUND, "Speech recognition is not switched on.")
+            return
+        try:
+            transcript = self.app.listener.transcribe(wav)
+            self.app.store.log("voice", event="heard", characters=len(transcript))
+            message = self.app.butler.converse(transcript, via="speech")
+        except ListenError as exc:
+            self._error(HTTPStatus.BAD_REQUEST, str(exc))
+            return
+        except NotFound:
+            self._error(HTTPStatus.NOT_FOUND, "I'm afraid I can't find that item.")
+            return
+        except ValueError as exc:
+            self._error(HTTPStatus.BAD_REQUEST, str(exc))
+            return
+        self._json({"transcript": transcript, "message": message, "state": self.app.state()})
 
 
 class Server(ThreadingHTTPServer):

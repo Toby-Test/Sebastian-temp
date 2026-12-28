@@ -8,6 +8,8 @@ secrets/
 # Sebastian's records stay on the machine that runs it
 data/
 store/
+coach-profile.json
+*.xlsx
 *.db
 *.db-*
 *.sqlite
@@ -20,11 +22,12 @@ logs/
 *.mp3
 *.consent
 
-# Voice models are downloaded at install time
+# Voice and speech models are downloaded at install time
 *.gguf
 *.safetensors
 voice/
 voices/
+listen/
 
 # Python
 __pycache__/

@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import signal
 import sys
 import tarfile
@@ -13,6 +14,7 @@ from pathlib import Path
 from .app import Sebastian
 from .config import Config, ConfigError
 from .gateway import PINNED_MODEL, NearBackend, fetch_model_details, parse_model_details
+from .listen_setup import install as install_listen
 from .voice import FallbackVoice, VoiceError, build_voice, wav_seconds
 from .voice_setup import install as install_voice
 from .web import HOST, make_server
@@ -90,6 +92,9 @@ def main(argv: list[str] | None = None) -> int:
     sub.add_parser("check", help="verify the confidential model without sending a prompt")
     setup = sub.add_parser("voice-setup", help="download the voice models")
     setup.add_argument("--phonon-only", action="store_true")
+    sub.add_parser("listen-setup", help="download the speech-recognition model")
+    load = sub.add_parser("coach-load", help="load a coach profile from a JSON file outside the checkout")
+    load.add_argument("profile")
     sample = sub.add_parser("voice-sample", help="write a sample of each voice")
     sample.add_argument("folder")
     ask = sub.add_parser("ask", help="send one message and print the reply")
@@ -105,6 +110,27 @@ def main(argv: list[str] | None = None) -> int:
                 install_voice(config.voice_dir, zonos=not args.phonon_only)
             except (OSError, RuntimeError, tarfile.TarError) as exc:
                 print(f"Could not download the voice files: {exc}", file=sys.stderr)
+                return 1
+            return 0
+        if args.command == "coach-load":
+            app = Sebastian(config)
+            try:
+                profile = app.coach.load_profile_file(Path(args.profile))
+            except (OSError, ValueError, json.JSONDecodeError) as exc:
+                print(f"Could not load the coach profile: {exc}", file=sys.stderr)
+                return 1
+            finally:
+                app.close()
+            print(
+                f"Coach profile saved locally: {profile.get('weight_kg')} kg, "
+                f"{profile.get('height_cm')} cm, phase {profile.get('phase')}."
+            )
+            return 0
+        if args.command == "listen-setup":
+            try:
+                install_listen(config.listen_dir.parent)
+            except (OSError, RuntimeError) as exc:
+                print(f"Could not download the speech-recognition files: {exc}", file=sys.stderr)
                 return 1
             return 0
         if args.command == "voice-sample":

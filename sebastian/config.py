@@ -67,6 +67,8 @@ class Config:
     voice_key: str = field(default="", repr=False)
     voice_min_speed: float = MIN_SPEED
     voice_clone: str = ""
+    listen_engine: str = ""
+    listen_dir: Path = field(default_factory=lambda: default_store().parent / "listen" / "vosk-model-small-en-us-0.15")
 
     @classmethod
     def from_env(cls, env: dict[str, str] | None = None) -> "Config":
@@ -97,6 +99,14 @@ class Config:
         elif voice_engine in ("on", "1", "true", "yes"):
             voice_engine = DEFAULT_ENGINE
 
+        listen_engine = get("SEBASTIAN_LISTEN", "off").lower()
+        if listen_engine in ("off", "0", "false", "no", ""):
+            listen_engine = ""
+        elif listen_engine in ("on", "1", "true", "yes"):
+            listen_engine = "vosk"
+        elif listen_engine not in ("vosk", "mock"):
+            raise ConfigError("SEBASTIAN_LISTEN must be 'vosk', 'mock' or 'off'")
+
         return cls(
             store=check_store_location(Path(get("SEBASTIAN_STORE") or default_store())),
             api_key=get("NEAR_AI_API_KEY"),
@@ -113,4 +123,8 @@ class Config:
             voice_key=get("SEBASTIAN_VOICE_KEY"),
             voice_min_speed=min_speed,
             voice_clone=get("SEBASTIAN_VOICE_CLONE"),
+            listen_engine=listen_engine,
+            listen_dir=Path(
+                get("SEBASTIAN_LISTEN_DIR") or default_store().parent / "listen" / "vosk-model-small-en-us-0.15"
+            ).expanduser(),
         )

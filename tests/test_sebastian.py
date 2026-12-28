@@ -22,6 +22,7 @@ from sebastian.gateway import (
     ModelUnavailable, NearBackend, ToolCall, VerificationFailed, parse_model_details,
 )
 from sebastian.store import Store
+from sebastian.listen import ListenError, MockListener, pcm16_mono_16k
 from sebastian.voice import (
     ENGINES, FallbackVoice, PhononVoice, VoiceError, VoiceTooSlow, ZonosVoice, build_voice, chunks,
     load_clone, to_wav, wav_seconds,
@@ -381,7 +382,159 @@ class ButlerTests(Base):
 
     def test_help(self):
         self.assertIn("handoff", self.say("help"))
+        self.assertIn("coach", self.say("help"))
         self.assertEqual(self.backend.calls, [])
+
+
+class CoachTests(Base):
+    def test_manual_entries_stay_in_the_store(self):
+        self.say("log learning Read a chapter")
+        self.app.butler.act("log_coach", {
+            "domain": "macros", "note": "Lunch",
+            "metrics": {"kcal": "650", "protein": "40", "carbs": "50", "fat": "20"},
+        })
+        self.app.butler.act("add_coach_goal", {
+            "title": "Run 5 km", "domain": "fitness", "plan": "Two runs a week", "target": 5, "unit": "km",
+        })
+        again = Store(self.dir)
+        self.assertEqual(again.coach_entries()[0]["note"], "Lunch")
+        self.assertEqual(again.coach_entries()[0]["metrics"]["protein"], 40.0)
+        self.assertEqual(again.coach_goals()[0]["title"], "Run 5 km")
+        again.close()
+
+    def test_stall_changes_unsigned_plan_and_brief_attention_only(self):
+        self.app.butler.act("add_coach_goal", {
+            "title": "Run 5 km", "domain": "fitness", "plan": "Two runs a week", "target": 5, "unit": "km",
+        })
+        self.clock.moment = datetime(2027, 1, 5, 8, 0, tzinfo=MELBOURNE)
+        brief = self.app.briefer.prepare()
+        text = brief["text"]
+        self.assertIn("has stalled", text)
+        self.assertNotIn("Two runs a week", text)
+        self.assertNotIn("Your coach", text)
+        goal = self.store.coach_goals()[0]
+        self.assertTrue(goal["stalled"])
+        self.assertIn("smaller daily steps", goal["plan"])
+        self.assertEqual(self.app.gate.pending(), [])
+
+    def test_stall_on_signed_off_plan_waits_for_approval(self):
+        self.app.butler.act("add_coach_goal", {
+            "title": "Run 5 km", "domain": "fitness", "plan": "Two runs a week", "target": 5,
+        })
+        self.app.butler.act("sign_off_coach_plan", {"id": 1})
+        self.clock.moment = datetime(2027, 1, 5, 8, 0, tzinfo=MELBOURNE)
+        self.app.coach.review()
+        self.assertEqual(self.store.coach_goals()[0]["plan"], "Two runs a week")
+        pending = self.app.gate.pending()
+        self.assertEqual(len(pending), 1)
+        self.assertEqual(pending[0]["kind"], "plan_change")
+        self.app.gate.decide(pending[0]["id"], True, pending[0]["digest"], via="tap")
+        self.assertIn("smaller daily steps", self.store.coach_goals()[0]["plan"])
+
+    def test_progress_clears_a_stall(self):
+        self.app.butler.act("add_coach_goal", {
+            "title": "Run 5 km", "domain": "fitness", "plan": "Two runs a week", "target": 5,
+        })
+        self.clock.moment = datetime(2027, 1, 5, 8, 0, tzinfo=MELBOURNE)
+        self.app.coach.review()
+        self.app.butler.act("log_coach", {"domain": "fitness", "note": "Ran 3 km", "goal_id": 1, "value": 3})
+        self.assertFalse(self.store.coach_goals()[0]["stalled"])
+        self.assertEqual(self.store.attention(), [])
+
+    def _seed_profile(self):
+        self.app.coach.save_profile(
+            weight_kg=80, height_cm=175, sex="male", phase="mass",
+            phase_notes="Build mass this year, then overall strength with hypertrophy.",
+            notes="Returning after a break.",
+            mobility="Mobility drills after workouts and on off days.",
+            kcal=2500, protein=180, carbs=280, fat=70, accepts_more_fat=True,
+        )
+
+    def test_profile_macros_measurements_and_sets_stay_local(self):
+        self._seed_profile()
+        self.say("macros 600 40 70 15 lunch")
+        self.say("weigh 80.4")
+        self.say("measure waist 82")
+        self.say("set squat 5 100 felt steady")
+        again = Store(self.dir)
+        profile = again.coach_profile()
+        self.assertEqual(profile["phase"], "mass")
+        self.assertEqual(profile["protein"], 180)
+        self.assertEqual(again.coach_entries()[0]["metrics"]["protein"], 40.0)
+        kinds = {row["kind"] for row in again.coach_measurements()}
+        self.assertEqual(kinds, {"weight", "waist"})
+        self.assertEqual(again.coach_sets()[0]["how"], "felt steady")
+        self.assertIn("Year 1 mass", self.say("coach"))
+        again.close()
+
+    def test_model_sees_profile_and_phase(self):
+        self._seed_profile()
+        self.say("How should I train today?")
+        system = self.backend.calls[0][0]["content"]
+        self.assertIn("Coach profile", system)
+        self.assertIn("Year 1 mass", system)
+        self.assertIn("2500 kcal", system)
+        self.assertIn("80 kg", system)
+
+    def test_sore_proposes_lighter_session(self):
+        self._seed_profile()
+        reply = self.say("I am sore today")
+        self.assertIn("lighter session", reply)
+        self.assertEqual(self.store.coach_session(self.app.coach.today())["status"], "applied")
+        self.assertEqual(self.app.gate.pending(), [])
+        self.assertEqual(self.backend.calls, [])
+
+    def test_sore_on_signed_off_plan_waits_for_approval(self):
+        self._seed_profile()
+        self.app.butler.act("add_coach_goal", {
+            "title": "Mass block", "domain": "workout", "plan": "Four hard sessions",
+        })
+        self.app.butler.act("sign_off_coach_plan", {"id": 1})
+        reply = self.say("I am too tired to train")
+        self.assertIn("waits for your approval", reply)
+        self.assertEqual(self.store.coach_goals()[0]["plan"], "Four hard sessions")
+        session = self.store.coach_session(self.app.coach.today())
+        self.assertEqual(session["status"], "waiting_approval")
+        pending = self.app.gate.pending()
+        self.assertEqual(len(pending), 1)
+        self.assertEqual(pending[0]["kind"], "session_change")
+        self.app.gate.decide(pending[0]["id"], True, pending[0]["digest"], via="tap")
+        self.assertEqual(self.store.coach_session(self.app.coach.today())["status"], "applied")
+        self.assertEqual(self.store.coach_goals()[0]["plan"], "Four hard sessions")
+
+    def test_profile_file_must_stay_outside_the_checkout(self):
+        inside = Path(__file__).resolve().parent.parent / "coach-profile.json"
+        with self.assertRaises(ValueError):
+            self.app.coach.load_profile_file(inside)
+
+
+class NotifyAndSpeechTests(Base):
+    def test_alerts_are_read_only(self):
+        self.store.add_attention("Passport renewal")
+        item = self.app.gate.request("spend", "Renew a subscription")
+        self.app.briefer.prepare()
+        from sebastian.notify import alerts
+        found = {alert["kind"] for alert in alerts(self.app)}
+        self.assertEqual(found, {"brief", "approval", "attention"})
+        self.assertEqual(self.app.gate.get(item["id"])["status"], "pending")
+        self.assertEqual(self.store.attention()[0]["title"], "Passport renewal")
+
+    def test_spoken_yes_does_not_approve(self):
+        item = self.app.gate.request("send", "Email the plumber")
+        reply = self.app.butler.converse("yes", via="speech")
+        self.assertIn("cannot approve", reply)
+        self.assertEqual(self.app.gate.get(item["id"])["status"], "pending")
+        reply = self.app.butler.converse("approve 1", via="speech")
+        self.assertIn("cannot approve", reply)
+        self.assertEqual(self.app.gate.get(item["id"])["status"], "pending")
+        self.assertIn("nothing was sent", self.say("approve 1"))
+
+    def test_wav_must_be_short_pcm(self):
+        pcm16_mono_16k(wav_bytes(0.2, 16000))
+        with self.assertRaises(ListenError):
+            pcm16_mono_16k(b"not a wav")
+        with self.assertRaises(ListenError):
+            MockListener("").transcribe(wav_bytes(0.2, 16000))
 
 
 def wav_bytes(seconds=0.1, rate=24000):
@@ -577,7 +730,7 @@ class WebTests(Base):
         self.assertEqual(self.server.server_address[0], "127.0.0.1")
 
     def test_page_and_assets(self):
-        for path in ("/", "/app.js", "/style.css", "/manifest.webmanifest", "/icon.svg"):
+        for path in ("/", "/app.js", "/sw.js", "/style.css", "/manifest.webmanifest", "/icon.svg"):
             self.assertEqual(self.request("GET", path)[0], 200)
         self.assertIn(b'lang="en-GB"', self.request("GET", "/")[1])
 
@@ -614,6 +767,64 @@ class WebTests(Base):
     def test_swapped_voice_engine(self):
         self.app.voice = SimpleNamespace(name="other", content_type="audio/mpeg", speak=lambda text: b"audio")
         self.assertEqual(self.request("POST", "/api/speak", {"text": "hello"}), (200, b"audio"))
+
+    def test_alerts_endpoint_does_not_decide(self):
+        item = self.app.gate.request("outbound", "Post a note")
+        status, data = self.request("GET", "/api/alerts")
+        self.assertEqual(status, 200)
+        kinds = {alert["kind"] for alert in json.loads(data)["alerts"]}
+        self.assertIn("approval", kinds)
+        self.assertEqual(self.app.gate.get(item["id"])["status"], "pending")
+
+    def test_coach_action(self):
+        status, data = self.request("POST", "/api/action", {
+            "action": "log_coach", "domain": "workout", "note": "Easy ride",
+        })
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(data)["state"]["coach"]["entries"][0]["note"], "Easy ride")
+
+    def test_coach_macro_and_measurement_actions(self):
+        status, data = self.request("POST", "/api/action", {
+            "action": "save_coach_profile", "weight_kg": 80, "height_cm": 175, "phase": "mass",
+            "kcal": 2500, "protein": 180, "carbs": 280, "fat": 70,
+        })
+        self.assertEqual(status, 200)
+        status, data = self.request("POST", "/api/action", {
+            "action": "log_macros", "kcal": 500, "protein": 35, "carbs": 40, "fat": 12,
+        })
+        self.assertEqual(status, 200)
+        payload = json.loads(data)["state"]["coach"]
+        self.assertEqual(payload["today_macros"]["protein"], 35)
+        status, data = self.request("POST", "/api/action", {
+            "action": "log_measurement", "kind": "chest", "value": 100,
+        })
+        self.assertEqual(status, 200)
+        status, data = self.request("POST", "/api/action", {
+            "action": "log_set", "exercise": "bench", "reps": 8, "load_kg": 60, "how": "smooth",
+        })
+        self.assertEqual(status, 200)
+        self.assertEqual(json.loads(data)["state"]["coach"]["today_sets"][0]["how"], "smooth")
+
+    def request_wav(self, wav):
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        conn.request("POST", "/api/listen", wav, {"Content-Type": "audio/wav", "X-Sebastian": "1"})
+        response = conn.getresponse()
+        data = response.read()
+        conn.close()
+        return response.status, data
+
+    def test_listen_off(self):
+        self.assertEqual(self.request_wav(wav_bytes(0.2, 16000))[0], 404)
+
+    def test_spoken_approve_is_refused(self):
+        item = self.app.gate.request("send", "Email")
+        self.app.listener = MockListener("approve 1")
+        status, data = self.request_wav(wav_bytes(0.2, 16000))
+        self.assertEqual(status, 200)
+        payload = json.loads(data)
+        self.assertEqual(payload["transcript"], "approve 1")
+        self.assertIn("cannot approve", payload["message"])
+        self.assertEqual(self.app.gate.get(item["id"])["status"], "pending")
 
 
 if __name__ == "__main__":

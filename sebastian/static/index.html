@@ -28,11 +28,13 @@
       <form id="chat-form" class="composer">
         <label class="sr" for="chat-input">Message Sebastian</label>
         <textarea id="chat-input" rows="1" maxlength="4000" placeholder="Message Sebastian, or type help"></textarea>
+        <button id="speak-in" type="button" class="ghost" hidden>Speak</button>
         <button type="submit" class="primary">Send</button>
       </form>
     </section>
 
     <section id="view-tasks" class="view" aria-label="Tasks" hidden></section>
+    <section id="view-coach" class="view" aria-label="Coach" hidden></section>
     <section id="view-approvals" class="view" aria-label="Approvals" hidden></section>
     <section id="view-more" class="view" aria-label="Memory and goals" hidden></section>
   </main>
@@ -43,6 +45,7 @@
     <button type="button" data-view="brief">Brief</button>
     <button type="button" data-view="chat">Chat</button>
     <button type="button" data-view="tasks">Tasks</button>
+    <button type="button" data-view="coach">Coach</button>
     <button type="button" data-view="approvals">Approve<span id="badge" class="badge" hidden></span></button>
     <button type="button" data-view="more">Memory</button>
   </nav>

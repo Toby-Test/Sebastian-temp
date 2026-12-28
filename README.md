@@ -12,6 +12,9 @@ Sebastian is a private personal butler. It keeps its memory and logs on the HP P
 - Replies in British English.
 - Prepares a morning brief of tasks, handoffs, work awaiting sign-off and anything needing attention.
 - Optionally reads aloud with ZONOS3-Mini's Rupert voice, and switches to Phonon 31m's Hugh voice if Rupert is too slow or fails.
+- Optionally hears spoken messages on the phone page. Speech is transcribed on the ProDesk. A spoken yes never approves anything.
+- Shows Android notifications for the morning brief, pending approvals and other attention items. A notification only opens the phone page.
+- Coaches daily learning, mental training, physical training, macros, workouts and fitness goals from manual phone entry, using the profile and goal phase kept in the local store.
 
 ## Install on the ProDesk
 
@@ -29,12 +32,13 @@ Run `./install.sh` on the ProDesk as your normal user. It will:
 2. Ask for your NEAR AI key and save it as `NEAR_AI_API_KEY` in `~/.config/sebastian/sebastian.env`, readable only by you.
 3. Ask when the morning brief should be ready.
 4. Offer the Rupert voice with Hugh as backup, Hugh only, or no voice, and download the model files.
-5. Start Sebastian as a background service on `127.0.0.1:8765`.
-6. Offer to share the page with Tailscale Serve. Approve HTTPS certificates if asked and leave Tailscale Funnel unticked.
+5. Offer spoken input, and download a small local speech model if you accept.
+6. Start Sebastian as a background service on `127.0.0.1:8765`.
+7. Offer to share the page with Tailscale Serve. Approve HTTPS certificates if asked and leave Tailscale Funnel unticked.
 
-Open the `https://….ts.net` address it shows in your phone's browser. You can add it to the home screen.
+Open the `https://….ts.net` address it shows in your phone's browser. You can add it to the home screen. Allow notifications, and allow the microphone if you want to speak.
 
-Run `./install.sh` again to change the key, brief time or voice. Your records are kept.
+Run `./install.sh` again to change the key, brief time, voice or spoken input. Your records are kept.
 
 ## Using Sebastian
 
@@ -53,6 +57,11 @@ Use the tabs on the page, or type commands in Chat. Type `help` for the full lis
 | `approve plan 1` | Sign off a plan |
 | `approve 4` / `decline 4` | Decide approval request 4 |
 | `brief`, `list`, `spend` | See the brief, your lists or this month's spend |
+| `coach` | See coaching records |
+| `log workout Easy 5 km` | Record learning, training, macros, a workout or fitness |
+| `macros 2500 180 280 70` | Record today's kcal, protein, carbohydrate and fat |
+| `weigh 80` / `measure waist 82` | Record weight or another measurement |
+| `set squat 5 100 felt steady` | Record how a set went |
 
 Anything else is answered by the reasoning model.
 
@@ -63,6 +72,26 @@ On the ProDesk itself:
 ~/.local/bin/sebastian brief
 journalctl --user -u sebastian
 ```
+
+## Notifications
+
+The phone page can show Android notifications for today's brief, pending approvals, open attention items and finished work awaiting sign-off. Add Sebastian to the home screen, then tap **Allow notifications** on the Brief tab.
+
+A notification only opens the brief, the approvals list or the tasks list. It does not send mail, spend money or change a signed-off plan. Android may delay a notification while the page is closed. Open Sebastian, or leave the installed page available, when you want the morning alert promptly.
+
+## Spoken input
+
+Tap **Speak** on the Chat tab, talk, then tap **Stop**. The recording goes to the ProDesk over Tailscale and is transcribed there. It is not sent to a browser speech service.
+
+Replies and the brief can still be read aloud with Rupert, or Hugh if Rupert is slow. A spoken yes, or a spoken `approve`, does not approve anything. Approvals stay a tap or a typed `approve <number>`.
+
+## Coach
+
+Use the Coach tab to keep the profile and goal phase, log daily macros against the stored targets, record weight and other measurements, and note how sets went. You can also type `macros`, `weigh`, `measure`, `set` or another coaching command in Chat.
+
+The profile, measurements, macros and training notes stay in the local store. They are not kept in this repository. Load a profile from a JSON file outside the checkout with `sebastian coach-load /path/to/coach-profile.json`.
+
+If you say you are sore or too tired, Sebastian proposes a lighter session for that day. An unsigned plan can take that lighter session at once. A signed-off plan waits for your approval. If a tracked goal stops moving for seven days, Sebastian proposes a changed approach. An unsigned plan is updated at once. A signed-off plan waits for your approval. The morning brief mentions coaching only when it is already a task or an attention item.
 
 ## Voice
 
@@ -104,7 +133,7 @@ python3 -m unittest discover -s tests -v
 To try the page offline with the mock model:
 
 ```bash
-SEBASTIAN_MODEL=mock SEBASTIAN_STORE=/tmp/sebastian-demo python3 -m sebastian serve
+SEBASTIAN_MODEL=mock SEBASTIAN_LISTEN=mock SEBASTIAN_STORE=/tmp/sebastian-demo python3 -m sebastian serve
 ```
 
 Then open http://127.0.0.1:8765.
