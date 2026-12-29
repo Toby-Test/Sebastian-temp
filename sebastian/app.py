@@ -2,6 +2,9 @@
 
 from __future__ import annotations
 
+import hashlib
+from pathlib import Path
+
 from .approvals import ApprovalGate
 from .brief import Briefer
 from .butler import Butler
@@ -13,11 +16,22 @@ from .notify import alerts
 from .store import Store
 from .voice import FallbackVoice, VoiceEngine, build_voice
 
+STATIC = Path(__file__).parent / "static"
+
+
+def page_version() -> str:
+    """Identify the phone page's files, so an open page can tell that an update replaced them."""
+    digest = hashlib.sha256()
+    for path in sorted(STATIC.iterdir()):
+        digest.update(path.name.encode() + b"\0" + path.read_bytes())
+    return digest.hexdigest()[:16]
+
 
 class Sebastian:
     def __init__(self, config: Config, store: Store | None = None, gateway: Gateway | None = None,
                  voice: VoiceEngine | None = None, listener: Listener | None = None):
         self.config = config
+        self.page = page_version()
         self.store = store or Store(config.store)
         self.gateway = gateway or build_gateway(config, self.store)
         self.gate = ApprovalGate(self.store)
@@ -36,6 +50,7 @@ class Sebastian:
         s = self.store
         self.coach.review()
         return {
+            "page": self.page,
             "brief": self.briefer.today(),
             "brief_time": self.config.brief_time.strftime("%H:%M"),
             "timezone": self.config.timezone.key,

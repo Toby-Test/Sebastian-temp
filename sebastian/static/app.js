@@ -7,6 +7,7 @@ let audio = null;
 let toastTimer = null;
 let sending = false;
 let recording = null;
+let loadedPage = null;
 const drafts = {};
 const seenAlerts = new Set(JSON.parse(localStorage.getItem("sebastian-alerts") || "[]"));
 
@@ -61,9 +62,19 @@ async function api(path, body, raw) {
   return response;
 }
 
+// An installed page can stay open through an update and keep running the old script.
+function unsaved() {
+  return recording || audio || $("chat-input").value || Object.values(drafts).some(Boolean);
+}
+
 async function refresh() {
   try {
     state = await (await api("/api/state")).json();
+    loadedPage ??= state.page;
+    if (state.page !== loadedPage && !unsaved()) {
+      location.reload();
+      return;
+    }
     render();
     notifyAlerts();
   } catch (err) {

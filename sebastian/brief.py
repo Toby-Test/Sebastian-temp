@@ -13,6 +13,10 @@ from .gateway import Gateway, format_usd
 from .store import Store
 
 
+# Raise this when the brief's sections change, so an update replaces a brief stored earlier that day.
+BRIEF_FORMAT = 2
+
+
 def long_date(moment: datetime) -> str:
     return f"{moment:%A} {moment.day} {moment:%B %Y}"
 
@@ -79,6 +83,7 @@ class Briefer:
         ]
         greeting = "Good morning" if now.hour < 12 else "Good afternoon" if now.hour < 18 else "Good evening"
         brief = {
+            "format": BRIEF_FORMAT,
             "day": now.date().isoformat(),
             "date": long_date(now),
             "greeting": f"{greeting}. Here is your brief for {long_date(now)}.",
@@ -107,9 +112,13 @@ class Briefer:
         return brief
 
     def tick(self) -> bool:
-        """Prepare today's brief once the scheduled time has passed."""
-        now = self.local_now()
-        if now.time() >= self.at and self.today() is None:
+        """Prepare today's brief once the scheduled time has passed, or replace one from an older version."""
+        stored = self.today()
+        if stored is None:
+            due = self.local_now().time() >= self.at
+        else:
+            due = stored.get("format") != BRIEF_FORMAT
+        if due:
             self.prepare()
             return True
         return False

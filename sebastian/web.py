@@ -6,10 +6,9 @@ import json
 import re
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
-from pathlib import Path
 from urllib.parse import urlsplit
 
-from .app import Sebastian
+from .app import STATIC, Sebastian
 from .butler import clean, number
 from .listen import ListenError
 from .notify import alerts
@@ -17,7 +16,6 @@ from .store import NotFound
 from .voice import VoiceError
 
 HOST = "127.0.0.1"
-STATIC = Path(__file__).parent / "static"
 MAX_BODY = 32 * 1024
 MAX_AUDIO = 2 * 1024 * 1024
 

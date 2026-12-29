@@ -12,9 +12,10 @@ from datetime import datetime, timezone
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from types import SimpleNamespace
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
-from sebastian.app import Sebastian
+from sebastian.app import Sebastian, page_version
 from sebastian.approvals import ApprovalError
 from sebastian.config import NANO, Config, ConfigError, cap_from
 from sebastian.gateway import (
@@ -357,6 +358,31 @@ class BriefTests(Base):
         self.clock.moment = datetime(2026, 12, 28, 7, 0, tzinfo=MELBOURNE)
         self.assertTrue(self.app.briefer.tick())
         self.assertFalse(self.app.briefer.tick())
+
+    def test_update_replaces_a_brief_stored_earlier_today(self):
+        old = {
+            "day": "2026-12-28", "date": "Monday 28 December 2026", "greeting": "Good morning.",
+            "sections": [{"key": "tasks", "heading": "Your tasks", "items": []}],
+            "text": "Good morning.",
+        }
+        with self.store.transaction() as db:
+            db.execute("INSERT INTO briefs (day, body, created_at) VALUES (?, ?, ?)",
+                       (old["day"], json.dumps(old), self.store.now()))
+        self.assertNotIn("Today's training", self.app.briefer.today()["text"])
+        self.assertTrue(self.app.briefer.tick())
+        self.assertIn("Today's training", self.app.briefer.today()["text"])
+        self.assertFalse(self.app.briefer.tick())
+
+    def test_state_page_changes_when_the_phone_page_changes(self):
+        static = Path(self.tmp.name) / "static"
+        static.mkdir()
+        (static / "app.js").write_text("old")
+        with patch("sebastian.app.STATIC", static):
+            before = page_version()
+            self.assertEqual(before, page_version())
+            (static / "app.js").write_text("new")
+            self.assertNotEqual(before, page_version())
+        self.assertEqual(self.app.state()["page"], page_version())
 
     def test_empty_brief(self):
         text = self.app.briefer.build()["text"]
