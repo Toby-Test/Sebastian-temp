@@ -473,7 +473,7 @@ function renderCoach() {
     ...(coach.domains || []).map((item) => el("option", { value: item.id }, item.label)));
   const target = field("coach-target", "Target, if numeric", { required: false, max: 20 });
   const unit = field("coach-unit", "Unit, such as km", { required: false, max: 40 });
-  const plan = field("coach-plan", "Current approach", { multiline: true, required: false, max: 2000 });
+  const goalPlan = field("coach-plan", "Current approach", { multiline: true, required: false, max: 2000 });
   const lower = el("input", { type: "checkbox" });
   const weight = field("profile-weight", "Weight kg", { required: false, max: 8, initial: profile.weight_kg ?? "" });
   const height = field("profile-height", "Height cm", { required: false, max: 8, initial: profile.height_cm ?? "" });
@@ -500,10 +500,69 @@ function renderCoach() {
   const load = field("set-load", "Load kg", { required: false, max: 8 });
   const how = field("set-how", "How did the set go?", { multiline: true });
   const phaseLabel = ((coach.phases || []).find((item) => item.id === profile.phase) || {}).label || profile.phase;
+  const plan = coach.today_plan || {};
+  const session = plan.session || {};
+  const readiness = plan.readiness || {};
+  const checkin = coach.checkin || {};
+  const grip = field("checkin-grip", "Grip kg, best of 3", { required: false, max: 8, initial: checkin.grip_kg ?? "" });
+  const soreness = field("checkin-soreness", "Soreness 1 to 5", { required: false, max: 4, initial: checkin.soreness ?? "" });
+  const sleep = field("checkin-sleep", "Sleep 1 to 5", { required: false, max: 4, initial: checkin.sleep_score ?? "" });
+  const checkWeight = field("checkin-weight", "Bodyweight kg", { required: false, max: 8, initial: checkin.bodyweight_kg ?? "" });
+  const exerciseLines = (session.exercises || []).map((item) => {
+    const rir = item.rir_adjust ? ` · ${item.rir_adjust} reps in reserve` : "";
+    return el("li", {},
+      el("div", {}, `${item.name}: ${item.sets} × ${item.reps_label || item.reps}`),
+      el("p", { class: "muted" }, `Rest ${item.rest}${rir}. ${item.cues}`));
+  });
+  const mealLines = ((plan.nutrition || {}).timeline || {}).meals || [];
+  const suppLines = ((plan.supplements || {}).schedule) || [];
 
   $("view-coach").replaceChildren(
     el("div", {}, el("h2", {}, "Coach"),
-      el("p", { class: "muted" }, "Records stay on this machine. A stalled goal proposes a changed approach. Signed-off plans still wait for approval.")),
+      el("p", { class: "muted" }, "Records stay on this machine. Today's session, readiness and calories are worked out here. A stalled goal proposes a changed approach. Signed-off plans still wait for approval.")),
+    card("Today's session",
+      el("p", {}, `${plan.label || ""} · ${plan.phase || ""}`),
+      el("p", {}, `${plan.day_type || ""} · ${plan.session_name || ""}`),
+      plan.rir && plan.day_type === "Training" ? el("p", { class: "muted" }, `Effort: ${plan.rir} reps in reserve.`) : null,
+      plan.session_window ? el("p", { class: "muted" }, `Usual window ${plan.session_window.start} to ${plan.session_window.end}.`) : null,
+      readiness.level ? el("p", {}, `Readiness: ${readiness.level}${readiness.pct != null ? " · " + readiness.pct.toFixed(1) + "%" : ""}`) : null,
+      readiness.baseline_7day_kg != null ? el("p", { class: "muted" }, `7-day baseline ${readiness.baseline_7day_kg.toFixed(1)} kg`) : null,
+      (readiness.reasons || []).length ? el("p", { class: "muted" }, readiness.reasons.join(" ")) : null,
+      readiness.session_adjustment ? el("p", { class: "muted" }, readiness.session_adjustment) : null,
+      session.kind === "training" && readiness.level !== "recovery day"
+        ? el("div", {},
+          plan.warmup ? el("p", { class: "muted pre" }, "Warm-up: " + plan.warmup) : null,
+          el("ul", { class: "list" }, ...exerciseLines),
+          plan.stretch ? el("p", { class: "muted" }, plan.stretch.name) : null)
+        : el("p", { class: "pre" }, session.plan || readiness.session_adjustment || ""),
+      session.recovery_choice ? el("p", { class: "muted" }, "Choice: mobility/rest, or move the session. Nothing is moved automatically.") : null,
+      coach.session ? el("p", { class: "pre" }, `${coach.session.status.replace("_", " ")}: ${coach.session.proposal}`) : null,
+      el("p", { class: "muted" }, plan.safety || "")),
+    card("Morning check-in",
+      el("p", { class: "muted" }, "Grip after waking and before caffeine, dominant hand, best of 3. Soreness 1 none to 5 very stiff. Sleep 1 poor to 5 great."),
+      form([el("div", { class: "row tight" }, grip, soreness, sleep, checkWeight)], "Save check-in",
+        () => submitDraft("log_checkin", {
+          grip_kg: grip.value || undefined, soreness: soreness.value || undefined,
+          sleep: sleep.value || undefined, bodyweight_kg: checkWeight.value || undefined,
+        }, ["checkin-grip", "checkin-soreness", "checkin-sleep", "checkin-weight"]))),
+    card("Mobility today",
+      el("p", {}, "10 min morning routine and 10 min night routine."),
+      plan.thursday_mobility ? el("p", {}, plan.thursday_mobility.name + ", " + plan.thursday_mobility.minutes + " min.") : null,
+      plan.day_type === "Rest" && !plan.thursday_mobility ? el("p", { class: "muted" }, "Easy walk or a lighter repeat of the mobility workout if you like.") : null,
+      plan.stretch ? el("p", { class: "muted" }, "After training: " + plan.stretch.name + ".") : null),
+    card("Food today",
+      el("p", { class: "muted" }, ((plan.nutrition || {}).timeline || {}).totals_note || "About 3,050 kcal, the same on rest days."),
+      el("ul", { class: "list" }, ...mealLines.map((meal) => el("li", {},
+        el("div", {}, `${meal.time} · ${meal.item}`),
+        el("p", { class: "muted" }, meal.details)))),
+      plan.nutrition && plan.nutrition.shake
+        ? el("p", { class: "muted pre" }, plan.nutrition.shake.join(" "))
+        : null),
+    card("Supplements today",
+      el("ul", { class: "list" }, ...suppLines.map((item) => el("li", {},
+        el("div", {}, item.time),
+        el("p", { class: "muted" }, item.take)))),
+      el("p", { class: "muted" }, "Creatine stays as it is. Ashwagandha: " + (((plan.supplements || {}).ashwagandha || {}).status || "unset") + ".")),
     card("Profile and phase",
       profile.weight_kg || profile.height_cm
         ? el("p", {}, `${profile.weight_kg ?? "?"} kg · ${profile.height_cm ?? "?"} cm${profile.sex ? " · " + profile.sex : ""}`)
@@ -594,11 +653,11 @@ function renderCoach() {
         ];
       }, "No tracked coaching goals."),
       el("div", { class: "row" }, form([
-        title, goalDomain, target, unit, plan,
+        title, goalDomain, target, unit, goalPlan,
         el("label", { class: "check" }, lower, "Lower is better"),
       ], "Add goal", () => submitDraft("add_coach_goal", {
         title: title.value, domain: goalDomain.value, target: target.value || undefined,
-        unit: unit.value, plan: plan.value, lower_better: lower.checked,
+        unit: unit.value, plan: goalPlan.value, lower_better: lower.checked,
       }, ["coach-goal", "coach-target", "coach-unit", "coach-plan"])))),
     card("Recent entries",
       list(coach.entries || [], (entry) => [

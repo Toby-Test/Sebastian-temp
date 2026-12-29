@@ -8,6 +8,8 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from .approvals import ApprovalGate
+from .fitness.core import brief_lines, today_plan
+from .fitness.settings import FitnessSettings
 from .store import Store
 
 DOMAINS = {
@@ -99,7 +101,48 @@ class Coach:
             "sets": self.store.coach_sets(30),
             "today_sets": self.store.coach_sets(30, today),
             "session": self.store.coach_session(today),
+            "today_plan": self.today_plan(),
+            "checkin": self.store.fitness_checkin(today),
         }
+
+    def fitness_settings(self) -> FitnessSettings:
+        return FitnessSettings.from_mapping(self.store.fitness_settings())
+
+    def today_plan(self) -> dict:
+        today = self.today()
+        return today_plan(
+            today,
+            checkins=self.store.fitness_checkins(90),
+            weigh_ins=self.store.bodyweight_series(),
+            sets=self.store.coach_sets(200),
+            settings=self.fitness_settings(),
+        )
+
+    def save_checkin(self, grip_kg=None, soreness=None, sleep=None, bodyweight_kg=None, notes: str = "") -> dict:
+        values = {}
+        if grip_kg not in (None, ""):
+            values["grip_kg"] = _number(grip_kg, "grip")
+        if soreness not in (None, ""):
+            score = int(float(soreness))
+            if score < 1 or score > 5:
+                raise ValueError("Soreness is scored from 1 to 5.")
+            values["soreness"] = score
+        if sleep not in (None, ""):
+            score = int(float(sleep))
+            if score < 1 or score > 5:
+                raise ValueError("Sleep is scored from 1 to 5.")
+            values["sleep_score"] = score
+        if bodyweight_kg not in (None, ""):
+            values["bodyweight_kg"] = _number(bodyweight_kg, "bodyweight")
+        if notes:
+            values["notes"] = str(notes).strip()
+        if not values:
+            raise ValueError("Please give a grip reading, soreness, sleep or bodyweight.")
+        row = self.store.save_fitness_checkin(self.today(), **values)
+        if row.get("bodyweight_kg") is not None:
+            self.store.add_coach_measurement(self.today(), "weight", float(row["bodyweight_kg"]), "kg")
+            self.store.save_coach_profile(weight_kg=float(row["bodyweight_kg"]))
+        return row
 
     def targets(self) -> dict:
         profile = self.store.coach_profile() or {}
@@ -277,15 +320,21 @@ class Coach:
 
     def model_context(self) -> str:
         profile = self.store.coach_profile()
-        if not profile:
-            return ""
-        phase = PHASES.get(profile.get("phase") or "mass", profile.get("phase") or "mass")
+        plan = self.today_plan()
         lines = [
+            "Today's programme (computed locally; do not override readiness, calories, progression or deload):",
+            f"- {plan['label']}: {plan['phase']}, {plan['day_type']} day, {plan['session_name']}.",
+            f"- Readiness: {plan['readiness'].get('level')}.",
+        ]
+        if not profile:
+            return "\n".join(lines)
+        phase = PHASES.get(profile.get("phase") or "mass", profile.get("phase") or "mass")
+        lines.extend([
             "Coach profile (local records):",
             f"- Weight {self._fmt(profile.get('weight_kg'))} kg, height {self._fmt(profile.get('height_cm'))} cm"
             + (f", {profile['sex']}" if profile.get("sex") else ""),
             f"- Goal phase: {phase}. {profile.get('phase_notes') or ''}".rstrip(),
-        ]
+        ])
         if profile.get("notes"):
             lines.append(f"- Notes: {profile['notes']}")
         if profile.get("mobility"):
@@ -328,7 +377,10 @@ class Coach:
 
     def summary(self) -> str:
         snap = self.snapshot()
+        plan = snap.get("today_plan") or {}
         lines = ["Coaching records:"]
+        if plan:
+            lines.extend(brief_lines(plan))
         profile = snap["profile"]
         if profile:
             phase = PHASES.get(profile.get("phase") or "mass", profile.get("phase") or "")
@@ -354,7 +406,7 @@ class Coach:
             )
         if snap["session"]:
             lines.append(f"Today's session: {snap['session']['proposal']}")
-        if not snap["goals"] and not snap["entries"] and not profile:
+        if not snap["goals"] and not snap["entries"] and not profile and not plan:
             return "No coaching records yet."
         for goal in snap["goals"]:
             stall = " (stalled)" if goal["stalled"] else ""

@@ -8,6 +8,7 @@ from datetime import datetime, time
 from zoneinfo import ZoneInfo
 
 from .approvals import ApprovalGate
+from .fitness.core import brief_lines
 from .gateway import Gateway, format_usd
 from .store import Store
 
@@ -31,7 +32,8 @@ class Briefer:
     def build(self) -> dict:
         """Goals, including long-range ones, are deliberately left out.
 
-        Coach items appear only when they are already tasks or attention items.
+        Today's training comes from the deterministic programme. Other coach items
+        appear only when they are already tasks or attention items.
         """
         if self.coach is not None:
             self.coach.review()
@@ -57,7 +59,13 @@ class Briefer:
                 "title": f"Reasoning spend is {format_usd(spent)} of the {format_usd(cap)} monthly limit.",
             })
 
+        training_items = []
+        if self.coach is not None:
+            plan = self.coach.today_plan()
+            training_items = [{"title": line} for line in brief_lines(plan)]
+
         sections = [
+            {"key": "training", "heading": "Today's training", "items": training_items},
             {"key": "tasks", "heading": "Your tasks",
              "items": [{"id": t["id"], "title": t["title"]} for t in own]},
             {"key": "delegable", "heading": "Tasks you could hand to me",

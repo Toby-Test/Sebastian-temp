@@ -187,7 +187,7 @@ class Handler(BaseHTTPRequestHandler):
                       "add_attention", "add_goal", "change_plan", "propose_action",
                       "add_coach_goal", "log_coach", "change_coach_plan", "sign_off_coach_plan",
                       "save_coach_profile", "set_coach_phase", "log_macros", "log_measurement",
-                      "log_set", "propose_lighter"):
+                      "log_set", "propose_lighter", "log_checkin"):
             return app.butler.act(action, body)
         if action == "brief":
             app.briefer.prepare()

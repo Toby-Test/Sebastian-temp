@@ -160,6 +160,20 @@ CREATE TABLE IF NOT EXISTS coach_sessions (
     approval_id INTEGER,
     created_at TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS fitness_checkin (
+    day TEXT PRIMARY KEY,
+    grip_kg REAL,
+    soreness INTEGER,
+    sleep_score INTEGER,
+    bodyweight_kg REAL,
+    notes TEXT NOT NULL DEFAULT '',
+    updated_at TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS fitness_settings (
+    id INTEGER PRIMARY KEY CHECK (id = 1),
+    body TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     at TEXT NOT NULL,
@@ -497,3 +511,63 @@ class Store:
 
     def update_coach_session(self, session_id: int, **values) -> dict:
         return self._update("coach_sessions", session_id, "update_coach_session", **values)
+
+    def fitness_checkin(self, day: str) -> dict | None:
+        return self.row("SELECT * FROM fitness_checkin WHERE day = ?", day)
+
+    def fitness_checkins(self, limit: int = 60) -> list[dict]:
+        return self.rows("SELECT * FROM fitness_checkin ORDER BY day DESC LIMIT ?", limit)
+
+    def save_fitness_checkin(self, day: str, **values) -> dict:
+        allowed = {"grip_kg", "soreness", "sleep_score", "bodyweight_kg", "notes"}
+        payload = {key: values[key] for key in allowed if key in values}
+        existing = self.fitness_checkin(day) or {}
+        merged = {
+            "grip_kg": payload.get("grip_kg", existing.get("grip_kg")),
+            "soreness": payload.get("soreness", existing.get("soreness")),
+            "sleep_score": payload.get("sleep_score", existing.get("sleep_score")),
+            "bodyweight_kg": payload.get("bodyweight_kg", existing.get("bodyweight_kg")),
+            "notes": payload.get("notes", existing.get("notes") or ""),
+            "updated_at": self.now(),
+        }
+        with self.transaction() as db:
+            db.execute(
+                "INSERT INTO fitness_checkin (day, grip_kg, soreness, sleep_score, bodyweight_kg, notes, updated_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT(day) DO UPDATE SET grip_kg = excluded.grip_kg, soreness = excluded.soreness, "
+                "sleep_score = excluded.sleep_score, bodyweight_kg = excluded.bodyweight_kg, "
+                "notes = excluded.notes, updated_at = excluded.updated_at",
+                (day, merged["grip_kg"], merged["soreness"], merged["sleep_score"],
+                 merged["bodyweight_kg"], merged["notes"], merged["updated_at"]),
+            )
+            self.log("action", action="save_fitness_checkin", day=day, **payload)
+        return self.fitness_checkin(day)
+
+    def fitness_settings(self) -> dict:
+        row = self.row("SELECT body FROM fitness_settings WHERE id = 1")
+        return json.loads(row["body"]) if row else {}
+
+    def save_fitness_settings(self, body: dict) -> dict:
+        encoded = json.dumps(body, ensure_ascii=False, sort_keys=True)
+        with self.transaction() as db:
+            db.execute(
+                "INSERT INTO fitness_settings (id, body, updated_at) VALUES (1, ?, ?) "
+                "ON CONFLICT(id) DO UPDATE SET body = excluded.body, updated_at = excluded.updated_at",
+                (encoded, self.now()),
+            )
+            self.log("action", action="save_fitness_settings")
+        return self.fitness_settings()
+
+    def coach_sets_named(self, exercise: str, limit: int = 40) -> list[dict]:
+        return self.rows(
+            "SELECT * FROM coach_sets WHERE exercise = ? ORDER BY day DESC, id DESC LIMIT ?",
+            exercise, limit,
+        )
+
+    def bodyweight_series(self) -> dict[str, float]:
+        series = {}
+        for row in self.rows("SELECT day, value FROM coach_measurements WHERE kind = 'weight' ORDER BY id"):
+            series[row["day"]] = float(row["value"])
+        for row in self.rows("SELECT day, bodyweight_kg FROM fitness_checkin WHERE bodyweight_kg IS NOT NULL"):
+            series[row["day"]] = float(row["bodyweight_kg"])
+        return series

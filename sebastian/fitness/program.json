@@ -1,0 +1,2098 @@
+{
+  "language": "en-GB",
+  "units": {
+    "mass": "kg",
+    "length": "cm",
+    "energy": "kcal",
+    "food": "g",
+    "volume": "mL"
+  },
+  "timezone": "Australia/Melbourne",
+  "week1_start": "2026-12-19",
+  "week_starts": "Saturday",
+  "session_window": {
+    "start": "12:00",
+    "end": "14:00",
+    "minutes": 75
+  },
+  "exclusions": [
+    "Romanian deadlifts only as the hinge main lift",
+    "Do not schedule block pulls or conventional deadlifts as a main lift",
+    "Floor pulls are out of reach for now"
+  ],
+  "no_default_1130_reminder": true,
+  "warmups": {
+    "full_body": "5 min easy bike or rower · Bodyweight squats, arm circles and band pull-aparts, 10 to 15 each · 2 light ramp-up sets of the first lift",
+    "upper_strength": "5 min easy bike or rower · Arm circles and band pull-aparts, 1 × 15 each · 2 light ramp-up sets of bench press",
+    "lower_strength": "5 min easy bike or rower · Bodyweight squats and leg swings, 10 each · 2 light ramp-up sets of back squat",
+    "push": "5 min easy bike or rower · Band pull-aparts and shoulder dislocates, 15 each · 2 light ramp-up sets of incline press",
+    "pull": "5 min easy rower · Band pull-aparts and scapular shrugs on the pulldown bar, 15 each · 1–2 light ramp-up sets of pulldown",
+    "legs": "5 min easy bike · Bodyweight squats, hip hinges and glute bridges, 10 each · 2 light ramp-up sets of hack squat or leg press"
+  },
+  "dual_task_warmup": "5-minute dual-task warm-up before the gym on training days",
+  "sessions": {
+    "week1_full_body": {
+      "id": "week1_full_body",
+      "name": "Full body, technique focus",
+      "kind": "training",
+      "warmup": "full_body",
+      "stretch": "full_body",
+      "rir": "about 4",
+      "notes": "About 4 reps in reserve on every set. Technique first.",
+      "exercises": [
+        {
+          "name": "Goblet squat or back squat",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Brace your core, knees track over toes, thighs at least parallel",
+          "region": "lower"
+        },
+        {
+          "name": "Dumbbell bench press",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Shoulder blades squeezed back, lower to mid-chest",
+          "region": "upper"
+        },
+        {
+          "name": "Seated cable row",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "90 s",
+          "cues": "Tall chest, pull to the belly, squeeze shoulder blades",
+          "region": "upper"
+        },
+        {
+          "name": "Romanian deadlift",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Push hips back, bar close to legs, flat back, stop within a comfortable range",
+          "region": "lower"
+        },
+        {
+          "name": "Lat pulldown",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "90 s",
+          "cues": "Pull elbows down to your sides, no swinging",
+          "region": "upper"
+        },
+        {
+          "name": "Dumbbell lateral raise",
+          "sets": 2,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60 s",
+          "cues": "Light weight, lead with elbows to shoulder height",
+          "region": "upper"
+        }
+      ]
+    },
+    "week2_upper": {
+      "id": "week2_upper",
+      "name": "Upper body",
+      "kind": "training",
+      "warmup": "upper_strength",
+      "stretch": "upper",
+      "rir": "3 to 4",
+      "notes": "3 to 4 reps in reserve, one set fewer on most exercises.",
+      "exercises": [
+        {
+          "name": "Barbell bench press",
+          "sets": 3,
+          "reps": "5-6",
+          "reps_label": "5-6",
+          "rest": "3 min",
+          "cues": "Shoulder blades squeezed back, bar touches mid-chest",
+          "region": "upper"
+        },
+        {
+          "name": "Barbell bent-over row",
+          "sets": 3,
+          "reps": "5-6",
+          "reps_label": "5-6",
+          "rest": "2-3 min",
+          "cues": "Hinge about 45°, pull to the belly, flat back",
+          "region": "upper"
+        },
+        {
+          "name": "Seated dumbbell shoulder press",
+          "sets": 2,
+          "reps": "6-8",
+          "reps_label": "6-8",
+          "rest": "2 min",
+          "cues": "Ribs down, press up and slightly in",
+          "region": "upper"
+        },
+        {
+          "name": "Lat pulldown",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "90 s",
+          "cues": "Pull elbows down to your sides, no swinging",
+          "region": "upper"
+        },
+        {
+          "name": "Incline dumbbell curl",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "60-90 s",
+          "cues": "Arms hang straight, no swinging",
+          "region": "upper"
+        },
+        {
+          "name": "Cable triceps pushdown",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "60-90 s",
+          "cues": "Elbows pinned to your sides",
+          "region": "upper"
+        }
+      ]
+    },
+    "week2_lower": {
+      "id": "week2_lower",
+      "name": "Lower body",
+      "kind": "training",
+      "warmup": "lower_strength",
+      "stretch": "lower",
+      "rir": "3 to 4",
+      "notes": "3 to 4 reps in reserve, one set fewer on most exercises.",
+      "exercises": [
+        {
+          "name": "Barbell back squat",
+          "sets": 3,
+          "reps": "5-6",
+          "reps_label": "5-6",
+          "rest": "3 min",
+          "cues": "Brace your core, knees track over toes, thighs at least parallel",
+          "region": "lower"
+        },
+        {
+          "name": "Romanian deadlift",
+          "sets": 2,
+          "reps": "6-8",
+          "reps_label": "6-8",
+          "rest": "2-3 min",
+          "cues": "Push hips back, bar close to legs, flat back, stop within a comfortable range",
+          "region": "lower"
+        },
+        {
+          "name": "Leg press",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Lower back stays on the pad, don't lock knees hard",
+          "region": "lower"
+        },
+        {
+          "name": "Lying leg curl",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "90 s",
+          "cues": "Hips down, slow on the way back",
+          "region": "lower"
+        },
+        {
+          "name": "Walking dumbbell lunge",
+          "sets": 2,
+          "reps": "8 per leg",
+          "reps_label": "8 per leg",
+          "rest": "90 s",
+          "cues": "Long steps, front knee tracks over toes",
+          "region": "lower",
+          "per_side": true
+        },
+        {
+          "name": "Standing calf raise",
+          "sets": 2,
+          "reps": "8-12",
+          "reps_label": "8-12",
+          "rest": "60-90 s",
+          "cues": "Full stretch at the bottom, pause at the top",
+          "region": "lower"
+        }
+      ]
+    },
+    "week3_upper": {
+      "id": "week3_upper",
+      "name": "Upper body, strength focus",
+      "kind": "training",
+      "warmup": "upper_strength",
+      "stretch": "upper",
+      "rir": "about 3",
+      "notes": "About 3 reps in reserve, one set fewer on most exercises.",
+      "exercises": [
+        {
+          "name": "Barbell bench press",
+          "sets": 3,
+          "reps": "5-6",
+          "reps_label": "5-6",
+          "rest": "3 min",
+          "cues": "Shoulder blades squeezed back, bar touches mid-chest",
+          "region": "upper"
+        },
+        {
+          "name": "Barbell bent-over row",
+          "sets": 3,
+          "reps": "5-6",
+          "reps_label": "5-6",
+          "rest": "2-3 min",
+          "cues": "Hinge about 45°, pull to the belly, flat back",
+          "region": "upper"
+        },
+        {
+          "name": "Seated dumbbell shoulder press",
+          "sets": 2,
+          "reps": "6-8",
+          "reps_label": "6-8",
+          "rest": "2 min",
+          "cues": "Ribs down, press up and slightly in",
+          "region": "upper"
+        },
+        {
+          "name": "Lat pulldown",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "90 s",
+          "cues": "Pull elbows down to your sides, no swinging",
+          "region": "upper"
+        },
+        {
+          "name": "Incline dumbbell curl",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "60-90 s",
+          "cues": "Arms hang straight, no swinging",
+          "region": "upper"
+        },
+        {
+          "name": "Cable triceps pushdown",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "60-90 s",
+          "cues": "Elbows pinned to your sides",
+          "region": "upper"
+        }
+      ]
+    },
+    "week3_lower": {
+      "id": "week3_lower",
+      "name": "Lower body, strength focus",
+      "kind": "training",
+      "warmup": "lower_strength",
+      "stretch": "lower",
+      "rir": "about 3",
+      "notes": "About 3 reps in reserve, one set fewer on most exercises.",
+      "exercises": [
+        {
+          "name": "Barbell back squat",
+          "sets": 3,
+          "reps": "5-6",
+          "reps_label": "5-6",
+          "rest": "3 min",
+          "cues": "Brace your core, knees track over toes, thighs at least parallel",
+          "region": "lower"
+        },
+        {
+          "name": "Romanian deadlift",
+          "sets": 2,
+          "reps": "6-8",
+          "reps_label": "6-8",
+          "rest": "2-3 min",
+          "cues": "Push hips back, bar close to legs, flat back, stop within a comfortable range",
+          "region": "lower"
+        },
+        {
+          "name": "Leg press",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Lower back stays on the pad, don't lock knees hard",
+          "region": "lower"
+        },
+        {
+          "name": "Lying leg curl",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "90 s",
+          "cues": "Hips down, slow on the way back",
+          "region": "lower"
+        },
+        {
+          "name": "Walking dumbbell lunge",
+          "sets": 2,
+          "reps": "8 per leg",
+          "reps_label": "8 per leg",
+          "rest": "90 s",
+          "cues": "Long steps, front knee tracks over toes",
+          "region": "lower",
+          "per_side": true
+        },
+        {
+          "name": "Standing calf raise",
+          "sets": 2,
+          "reps": "8-12",
+          "reps_label": "8-12",
+          "rest": "60-90 s",
+          "cues": "Full stretch at the bottom, pause at the top",
+          "region": "lower"
+        }
+      ]
+    },
+    "week3_push": {
+      "id": "week3_push",
+      "name": "Push: chest, shoulders, triceps",
+      "kind": "training",
+      "warmup": "push",
+      "stretch": "push",
+      "rir": "about 3",
+      "notes": "About 3 reps in reserve, one set fewer on most exercises.",
+      "exercises": [
+        {
+          "name": "Incline dumbbell press",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Bench at about 30°, lower to upper chest",
+          "region": "upper"
+        },
+        {
+          "name": "Machine chest press",
+          "sets": 2,
+          "reps": "8-12",
+          "reps_label": "8-12",
+          "rest": "90 s",
+          "cues": "Shoulder blades back, press without locking out hard",
+          "region": "upper"
+        },
+        {
+          "name": "Seated machine shoulder press",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Back against the pad, no arching",
+          "region": "upper"
+        },
+        {
+          "name": "Cable fly",
+          "sets": 2,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60-90 s",
+          "cues": "Slight bend in elbows, squeeze at the middle",
+          "region": "upper"
+        },
+        {
+          "name": "Dumbbell lateral raise",
+          "sets": 2,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60 s",
+          "cues": "Light weight, lead with elbows to shoulder height",
+          "region": "upper"
+        },
+        {
+          "name": "Overhead cable triceps extension",
+          "sets": 2,
+          "reps": "10-12",
+          "reps_label": "10-12",
+          "rest": "60-90 s",
+          "cues": "Elbows point forward and stay still",
+          "region": "upper"
+        }
+      ]
+    },
+    "week3_pull": {
+      "id": "week3_pull",
+      "name": "Pull: back, biceps, rear delts",
+      "kind": "training",
+      "warmup": "pull",
+      "stretch": "pull",
+      "rir": "about 3",
+      "notes": "About 3 reps in reserve, one set fewer on most exercises.",
+      "exercises": [
+        {
+          "name": "Lat pulldown (neutral grip)",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Chest up, pull to the collarbone",
+          "region": "upper"
+        },
+        {
+          "name": "Seated cable row",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "90 s",
+          "cues": "Tall chest, pull to the belly, squeeze shoulder blades",
+          "region": "upper"
+        },
+        {
+          "name": "Chest-supported dumbbell row",
+          "sets": 2,
+          "reps": "10-12",
+          "reps_label": "10-12",
+          "rest": "90 s",
+          "cues": "Chest on the bench, pull elbows back",
+          "region": "upper"
+        },
+        {
+          "name": "Face pull",
+          "sets": 2,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60-90 s",
+          "cues": "Pull rope to eye level, thumbs point back",
+          "region": "upper"
+        },
+        {
+          "name": "Reverse pec deck",
+          "sets": 2,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60 s",
+          "cues": "Light weight, lead with the elbows",
+          "region": "upper"
+        },
+        {
+          "name": "EZ-bar curl",
+          "sets": 2,
+          "reps": "8-12",
+          "reps_label": "8-12",
+          "rest": "60-90 s",
+          "cues": "Elbows still, control the lowering",
+          "region": "upper"
+        },
+        {
+          "name": "Hammer curl",
+          "sets": 2,
+          "reps": "10-12",
+          "reps_label": "10-12",
+          "rest": "60 s",
+          "cues": "Palms face each other throughout",
+          "region": "upper"
+        }
+      ]
+    },
+    "week3_legs": {
+      "id": "week3_legs",
+      "name": "Legs: quads, hamstrings, glutes, calves",
+      "kind": "training",
+      "warmup": "legs",
+      "stretch": "legs",
+      "rir": "about 3",
+      "notes": "About 3 reps in reserve, one set fewer on most exercises.",
+      "exercises": [
+        {
+          "name": "Hack squat",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2-3 min",
+          "cues": "Back flat on the pad, knees track over toes",
+          "region": "lower"
+        },
+        {
+          "name": "Dumbbell Romanian deadlift",
+          "sets": 2,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Hips back, dumbbells close to legs, feel the hamstrings, stop within a comfortable range",
+          "region": "lower"
+        },
+        {
+          "name": "Bulgarian split squat",
+          "sets": 2,
+          "reps": "8-10 per leg",
+          "reps_label": "8-10 per leg",
+          "rest": "90 s",
+          "cues": "Front foot well forward, drop straight down",
+          "region": "lower",
+          "per_side": true
+        },
+        {
+          "name": "Hip thrust",
+          "sets": 2,
+          "reps": "8-12",
+          "reps_label": "8-12",
+          "rest": "2 min",
+          "cues": "Chin tucked, squeeze glutes at the top",
+          "region": "lower"
+        },
+        {
+          "name": "Leg extension",
+          "sets": 2,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60-90 s",
+          "cues": "Pause briefly at the top",
+          "region": "lower"
+        },
+        {
+          "name": "Seated leg curl",
+          "sets": 2,
+          "reps": "10-12",
+          "reps_label": "10-12",
+          "rest": "60-90 s",
+          "cues": "Slow on the way back",
+          "region": "lower"
+        },
+        {
+          "name": "Seated calf raise",
+          "sets": 3,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60 s",
+          "cues": "Full stretch, pause at the top",
+          "region": "lower"
+        }
+      ]
+    },
+    "week4_upper": {
+      "id": "week4_upper",
+      "name": "Upper body, strength focus",
+      "kind": "training",
+      "warmup": "upper_strength",
+      "stretch": "upper",
+      "rir": "about 2",
+      "notes": "About 2 reps in reserve, full sets as listed, building toward the main programme.",
+      "exercises": [
+        {
+          "name": "Barbell bench press",
+          "sets": 4,
+          "reps": "5-6",
+          "reps_label": "5-6",
+          "rest": "3 min",
+          "cues": "Shoulder blades squeezed back, bar touches mid-chest",
+          "region": "upper"
+        },
+        {
+          "name": "Barbell bent-over row",
+          "sets": 4,
+          "reps": "5-6",
+          "reps_label": "5-6",
+          "rest": "2-3 min",
+          "cues": "Hinge about 45°, pull to the belly, flat back",
+          "region": "upper"
+        },
+        {
+          "name": "Seated dumbbell shoulder press",
+          "sets": 3,
+          "reps": "6-8",
+          "reps_label": "6-8",
+          "rest": "2 min",
+          "cues": "Ribs down, press up and slightly in",
+          "region": "upper"
+        },
+        {
+          "name": "Lat pulldown",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "90 s",
+          "cues": "Pull elbows down to your sides, no swinging",
+          "region": "upper"
+        },
+        {
+          "name": "Incline dumbbell curl",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "60-90 s",
+          "cues": "Arms hang straight, no swinging",
+          "region": "upper"
+        },
+        {
+          "name": "Cable triceps pushdown",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "60-90 s",
+          "cues": "Elbows pinned to your sides",
+          "region": "upper"
+        }
+      ]
+    },
+    "week4_lower": {
+      "id": "week4_lower",
+      "name": "Lower body, strength focus",
+      "kind": "training",
+      "warmup": "lower_strength",
+      "stretch": "lower",
+      "rir": "about 2",
+      "notes": "About 2 reps in reserve, full sets as listed, building toward the main programme.",
+      "exercises": [
+        {
+          "name": "Barbell back squat",
+          "sets": 4,
+          "reps": "5-6",
+          "reps_label": "5-6",
+          "rest": "3 min",
+          "cues": "Brace your core, knees track over toes, thighs at least parallel",
+          "region": "lower"
+        },
+        {
+          "name": "Romanian deadlift",
+          "sets": 3,
+          "reps": "6-8",
+          "reps_label": "6-8",
+          "rest": "2-3 min",
+          "cues": "Push hips back, bar close to legs, flat back, stop within a comfortable range",
+          "region": "lower"
+        },
+        {
+          "name": "Leg press",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Lower back stays on the pad, don't lock knees hard",
+          "region": "lower"
+        },
+        {
+          "name": "Lying leg curl",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "90 s",
+          "cues": "Hips down, slow on the way back",
+          "region": "lower"
+        },
+        {
+          "name": "Walking dumbbell lunge",
+          "sets": 3,
+          "reps": "8 per leg",
+          "reps_label": "8 per leg",
+          "rest": "90 s",
+          "cues": "Long steps, front knee tracks over toes",
+          "region": "lower",
+          "per_side": true
+        },
+        {
+          "name": "Standing calf raise",
+          "sets": 3,
+          "reps": "8-12",
+          "reps_label": "8-12",
+          "rest": "60-90 s",
+          "cues": "Full stretch at the bottom, pause at the top",
+          "region": "lower"
+        }
+      ]
+    },
+    "week4_push": {
+      "id": "week4_push",
+      "name": "Push: chest, shoulders, triceps",
+      "kind": "training",
+      "warmup": "push",
+      "stretch": "push",
+      "rir": "about 2",
+      "notes": "About 2 reps in reserve, full sets as listed, building toward the main programme.",
+      "exercises": [
+        {
+          "name": "Incline dumbbell press",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Bench at about 30°, lower to upper chest",
+          "region": "upper"
+        },
+        {
+          "name": "Machine chest press",
+          "sets": 3,
+          "reps": "8-12",
+          "reps_label": "8-12",
+          "rest": "90 s",
+          "cues": "Shoulder blades back, press without locking out hard",
+          "region": "upper"
+        },
+        {
+          "name": "Seated machine shoulder press",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Back against the pad, no arching",
+          "region": "upper"
+        },
+        {
+          "name": "Cable fly",
+          "sets": 3,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60-90 s",
+          "cues": "Slight bend in elbows, squeeze at the middle",
+          "region": "upper"
+        },
+        {
+          "name": "Dumbbell lateral raise",
+          "sets": 3,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60 s",
+          "cues": "Light weight, lead with elbows to shoulder height",
+          "region": "upper"
+        },
+        {
+          "name": "Overhead cable triceps extension",
+          "sets": 3,
+          "reps": "10-12",
+          "reps_label": "10-12",
+          "rest": "60-90 s",
+          "cues": "Elbows point forward and stay still",
+          "region": "upper"
+        }
+      ]
+    },
+    "week4_pull": {
+      "id": "week4_pull",
+      "name": "Pull: back, biceps, rear delts",
+      "kind": "training",
+      "warmup": "pull",
+      "stretch": "pull",
+      "rir": "about 2",
+      "notes": "About 2 reps in reserve, full sets as listed, building toward the main programme.",
+      "exercises": [
+        {
+          "name": "Lat pulldown (neutral grip)",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Chest up, pull to the collarbone",
+          "region": "upper"
+        },
+        {
+          "name": "Seated cable row",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "90 s",
+          "cues": "Tall chest, pull to the belly, squeeze shoulder blades",
+          "region": "upper"
+        },
+        {
+          "name": "Chest-supported dumbbell row",
+          "sets": 3,
+          "reps": "10-12",
+          "reps_label": "10-12",
+          "rest": "90 s",
+          "cues": "Chest on the bench, pull elbows back",
+          "region": "upper"
+        },
+        {
+          "name": "Face pull",
+          "sets": 3,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60-90 s",
+          "cues": "Pull rope to eye level, thumbs point back",
+          "region": "upper"
+        },
+        {
+          "name": "Reverse pec deck",
+          "sets": 3,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60 s",
+          "cues": "Light weight, lead with the elbows",
+          "region": "upper"
+        },
+        {
+          "name": "EZ-bar curl",
+          "sets": 3,
+          "reps": "8-12",
+          "reps_label": "8-12",
+          "rest": "60-90 s",
+          "cues": "Elbows still, control the lowering",
+          "region": "upper"
+        },
+        {
+          "name": "Hammer curl",
+          "sets": 2,
+          "reps": "10-12",
+          "reps_label": "10-12",
+          "rest": "60 s",
+          "cues": "Palms face each other throughout",
+          "region": "upper"
+        }
+      ]
+    },
+    "week4_legs": {
+      "id": "week4_legs",
+      "name": "Legs: quads, hamstrings, glutes, calves",
+      "kind": "training",
+      "warmup": "legs",
+      "stretch": "legs",
+      "rir": "about 2",
+      "notes": "About 2 reps in reserve, full sets as listed, building toward the main programme.",
+      "exercises": [
+        {
+          "name": "Hack squat",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2-3 min",
+          "cues": "Back flat on the pad, knees track over toes",
+          "region": "lower"
+        },
+        {
+          "name": "Dumbbell Romanian deadlift",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Hips back, dumbbells close to legs, feel the hamstrings, stop within a comfortable range",
+          "region": "lower"
+        },
+        {
+          "name": "Bulgarian split squat",
+          "sets": 3,
+          "reps": "8-10 per leg",
+          "reps_label": "8-10 per leg",
+          "rest": "90 s",
+          "cues": "Front foot well forward, drop straight down",
+          "region": "lower",
+          "per_side": true
+        },
+        {
+          "name": "Hip thrust",
+          "sets": 3,
+          "reps": "8-12",
+          "reps_label": "8-12",
+          "rest": "2 min",
+          "cues": "Chin tucked, squeeze glutes at the top",
+          "region": "lower"
+        },
+        {
+          "name": "Leg extension",
+          "sets": 3,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60-90 s",
+          "cues": "Pause briefly at the top",
+          "region": "lower"
+        },
+        {
+          "name": "Seated leg curl",
+          "sets": 3,
+          "reps": "10-12",
+          "reps_label": "10-12",
+          "rest": "60-90 s",
+          "cues": "Slow on the way back",
+          "region": "lower"
+        },
+        {
+          "name": "Seated calf raise",
+          "sets": 4,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60 s",
+          "cues": "Full stretch, pause at the top",
+          "region": "lower"
+        }
+      ]
+    },
+    "main_upper": {
+      "id": "main_upper",
+      "name": "Upper body, strength focus",
+      "kind": "training",
+      "warmup": "upper_strength",
+      "stretch": "upper",
+      "rir": "2 to 3",
+      "notes": "Finish each set with 2 to 3 reps in reserve.",
+      "exercises": [
+        {
+          "name": "Barbell bench press",
+          "sets": 4,
+          "reps": "5-6",
+          "reps_label": "5-6",
+          "rest": "3 min",
+          "cues": "Shoulder blades squeezed back, bar touches mid-chest",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "Barbell bent-over row",
+          "sets": 4,
+          "reps": "5-6",
+          "reps_label": "5-6",
+          "rest": "2-3 min",
+          "cues": "Hinge about 45°, pull to the belly, flat back",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "Seated dumbbell shoulder press",
+          "sets": 3,
+          "reps": "6-8",
+          "reps_label": "6-8",
+          "rest": "2 min",
+          "cues": "Ribs down, press up and slightly in",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "Lat pulldown",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "90 s",
+          "cues": "Pull elbows down to your sides, no swinging",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "Incline dumbbell curl",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "60-90 s",
+          "cues": "Arms hang straight, no swinging",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "Cable triceps pushdown",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "60-90 s",
+          "cues": "Elbows pinned to your sides",
+          "region": "upper",
+          "rir": "2-3"
+        }
+      ]
+    },
+    "main_lower": {
+      "id": "main_lower",
+      "name": "Lower body, strength focus",
+      "kind": "training",
+      "warmup": "lower_strength",
+      "stretch": "lower",
+      "rir": "2 to 3",
+      "notes": "Finish each set with 2 to 3 reps in reserve.",
+      "exercises": [
+        {
+          "name": "Barbell back squat",
+          "sets": 4,
+          "reps": "5-6",
+          "reps_label": "5-6",
+          "rest": "3 min",
+          "cues": "Brace your core, knees track over toes, thighs at least parallel",
+          "region": "lower",
+          "rir": "2-3"
+        },
+        {
+          "name": "Romanian deadlift",
+          "sets": 3,
+          "reps": "6-8",
+          "reps_label": "6-8",
+          "rest": "2-3 min",
+          "cues": "Push hips back, bar close to legs, flat back, stop within a comfortable range",
+          "region": "lower",
+          "rir": "2-3"
+        },
+        {
+          "name": "Leg press",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Lower back stays on the pad, don't lock knees hard",
+          "region": "lower",
+          "rir": "2-3"
+        },
+        {
+          "name": "Lying leg curl",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "90 s",
+          "cues": "Hips down, slow on the way back",
+          "region": "lower",
+          "rir": "2-3"
+        },
+        {
+          "name": "Walking dumbbell lunge",
+          "sets": 3,
+          "reps": "8 per leg",
+          "reps_label": "8 per leg",
+          "rest": "90 s",
+          "cues": "Long steps, front knee tracks over toes",
+          "region": "lower",
+          "rir": "2-3",
+          "per_side": true
+        },
+        {
+          "name": "Standing calf raise",
+          "sets": 3,
+          "reps": "8-12",
+          "reps_label": "8-12",
+          "rest": "60-90 s",
+          "cues": "Full stretch at the bottom, pause at the top",
+          "region": "lower",
+          "rir": "2-3"
+        }
+      ]
+    },
+    "main_push": {
+      "id": "main_push",
+      "name": "Push: chest, shoulders, triceps",
+      "kind": "training",
+      "warmup": "push",
+      "stretch": "push",
+      "rir": "2 to 3",
+      "notes": "Finish each set with 2 to 3 reps in reserve.",
+      "exercises": [
+        {
+          "name": "Incline dumbbell press",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Bench at about 30°, lower to upper chest",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "Machine chest press",
+          "sets": 3,
+          "reps": "8-12",
+          "reps_label": "8-12",
+          "rest": "90 s",
+          "cues": "Shoulder blades back, press without locking out hard",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "Seated machine shoulder press",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Back against the pad, no arching",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "Cable fly",
+          "sets": 3,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60-90 s",
+          "cues": "Slight bend in elbows, squeeze at the middle",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "Dumbbell lateral raise",
+          "sets": 3,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60 s",
+          "cues": "Light weight, lead with elbows to shoulder height",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "Overhead cable triceps extension",
+          "sets": 3,
+          "reps": "10-12",
+          "reps_label": "10-12",
+          "rest": "60-90 s",
+          "cues": "Elbows point forward and stay still",
+          "region": "upper",
+          "rir": "2-3"
+        }
+      ]
+    },
+    "main_pull": {
+      "id": "main_pull",
+      "name": "Pull: back, biceps, rear delts",
+      "kind": "training",
+      "warmup": "pull",
+      "stretch": "pull",
+      "rir": "2 to 3",
+      "notes": "Finish each set with 2 to 3 reps in reserve.",
+      "exercises": [
+        {
+          "name": "Lat pulldown (neutral grip)",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Chest up, pull to the collarbone",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "Seated cable row",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "90 s",
+          "cues": "Tall chest, pull to the belly, squeeze shoulder blades",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "Chest-supported dumbbell row",
+          "sets": 3,
+          "reps": "10-12",
+          "reps_label": "10-12",
+          "rest": "90 s",
+          "cues": "Chest on the bench, pull elbows back",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "Face pull",
+          "sets": 3,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60-90 s",
+          "cues": "Pull rope to eye level, thumbs point back",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "Reverse pec deck",
+          "sets": 3,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60 s",
+          "cues": "Light weight, lead with the elbows",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "EZ-bar curl",
+          "sets": 3,
+          "reps": "8-12",
+          "reps_label": "8-12",
+          "rest": "60-90 s",
+          "cues": "Elbows still, control the lowering",
+          "region": "upper",
+          "rir": "2-3"
+        },
+        {
+          "name": "Hammer curl",
+          "sets": 2,
+          "reps": "10-12",
+          "reps_label": "10-12",
+          "rest": "60 s",
+          "cues": "Palms face each other throughout",
+          "region": "upper",
+          "rir": "2-3"
+        }
+      ]
+    },
+    "main_legs": {
+      "id": "main_legs",
+      "name": "Legs: quads, hamstrings, glutes, calves",
+      "kind": "training",
+      "warmup": "legs",
+      "stretch": "legs",
+      "rir": "2 to 3",
+      "notes": "Finish each set with 2 to 3 reps in reserve.",
+      "exercises": [
+        {
+          "name": "Hack squat",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2-3 min",
+          "cues": "Back flat on the pad, knees track over toes",
+          "region": "lower",
+          "rir": "2-3"
+        },
+        {
+          "name": "Dumbbell Romanian deadlift",
+          "sets": 3,
+          "reps": "8-10",
+          "reps_label": "8-10",
+          "rest": "2 min",
+          "cues": "Hips back, dumbbells close to legs, feel the hamstrings, stop within a comfortable range",
+          "region": "lower",
+          "rir": "2-3"
+        },
+        {
+          "name": "Bulgarian split squat",
+          "sets": 3,
+          "reps": "8-10 per leg",
+          "reps_label": "8-10 per leg",
+          "rest": "90 s",
+          "cues": "Front foot well forward, drop straight down",
+          "region": "lower",
+          "rir": "2-3",
+          "per_side": true
+        },
+        {
+          "name": "Hip thrust",
+          "sets": 3,
+          "reps": "8-12",
+          "reps_label": "8-12",
+          "rest": "2 min",
+          "cues": "Chin tucked, squeeze glutes at the top",
+          "region": "lower",
+          "rir": "2-3"
+        },
+        {
+          "name": "Leg extension",
+          "sets": 3,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60-90 s",
+          "cues": "Pause briefly at the top",
+          "region": "lower",
+          "rir": "2-3"
+        },
+        {
+          "name": "Seated leg curl",
+          "sets": 3,
+          "reps": "10-12",
+          "reps_label": "10-12",
+          "rest": "60-90 s",
+          "cues": "Slow on the way back",
+          "region": "lower",
+          "rir": "2-3"
+        },
+        {
+          "name": "Seated calf raise",
+          "sets": 4,
+          "reps": "12-15",
+          "reps_label": "12-15",
+          "rest": "60 s",
+          "cues": "Full stretch, pause at the top",
+          "region": "lower",
+          "rir": "2-3"
+        }
+      ]
+    },
+    "rest_easy": {
+      "id": "rest_easy",
+      "name": "Rest",
+      "kind": "rest",
+      "plan": "10 min morning and night routines, plus an easy walk or a lighter repeat of the mobility workout if you like."
+    },
+    "rest_thursday": {
+      "id": "rest_thursday",
+      "name": "Rest · mobility workout",
+      "kind": "rest",
+      "plan": "10 min morning routine, the 30 to 45 min rest-day mobility workout, and the 10 min night routine."
+    },
+    "rest_thursday_week3": {
+      "id": "rest_thursday_week3",
+      "name": "Rest · mobility workout",
+      "kind": "rest",
+      "plan": "10 min morning routine, the 30 to 45 min rest-day mobility workout, and the 10 min night routine. Recover and eat well for Saturday's upper session."
+    },
+    "rest_thursday_main": {
+      "id": "rest_thursday_main",
+      "name": "Rest · mobility workout",
+      "kind": "rest",
+      "plan": "An easy walk or light stretching is fine. 10 min morning routine, the 30 to 45 min rest-day mobility workout, and the 10 min night routine."
+    },
+    "rest_friday_main": {
+      "id": "rest_friday_main",
+      "name": "Rest",
+      "kind": "rest",
+      "plan": "Keep moving lightly if you like, and get a good night's sleep before Saturday. 10 min morning and night routines, plus an easy walk or a lighter repeat of the mobility workout if you like."
+    }
+  },
+  "phases": [
+    {
+      "id": "before",
+      "name": "Before programme",
+      "start": null,
+      "end": "2026-12-18"
+    },
+    {
+      "id": "week1",
+      "name": "Week 1 ramp-up",
+      "start": "2026-12-19",
+      "end": "2026-12-25",
+      "sessions_planned": 3,
+      "rir": "about 4",
+      "days": {
+        "Saturday": "week1_full_body",
+        "Sunday": "rest_easy",
+        "Monday": "week1_full_body",
+        "Tuesday": "rest_easy",
+        "Wednesday": "week1_full_body",
+        "Thursday": "rest_thursday",
+        "Friday": "rest_easy"
+      }
+    },
+    {
+      "id": "week2",
+      "name": "Week 2 ramp-up",
+      "start": "2026-12-26",
+      "end": "2027-01-01",
+      "sessions_planned": 4,
+      "rir": "3 to 4",
+      "days": {
+        "Saturday": "week2_upper",
+        "Sunday": "week2_lower",
+        "Monday": "week2_upper",
+        "Tuesday": "week2_lower",
+        "Wednesday": "rest_easy",
+        "Thursday": "rest_thursday",
+        "Friday": "rest_easy"
+      }
+    },
+    {
+      "id": "week3",
+      "name": "Week 3 ramp-up",
+      "start": "2027-01-02",
+      "end": "2027-01-08",
+      "sessions_planned": 5,
+      "rir": "about 3",
+      "days": {
+        "Saturday": "week3_upper",
+        "Sunday": "week3_lower",
+        "Monday": "week3_push",
+        "Tuesday": "week3_pull",
+        "Wednesday": "week3_legs",
+        "Thursday": "rest_thursday_week3",
+        "Friday": "rest_easy"
+      }
+    },
+    {
+      "id": "week4",
+      "name": "Week 4 ramp-up",
+      "start": "2027-01-09",
+      "end": "2027-01-15",
+      "sessions_planned": 5,
+      "rir": "about 2",
+      "days": {
+        "Saturday": "week4_upper",
+        "Sunday": "week4_lower",
+        "Monday": "week4_push",
+        "Tuesday": "week4_pull",
+        "Wednesday": "week4_legs",
+        "Thursday": "rest_thursday_week3",
+        "Friday": "rest_easy"
+      }
+    },
+    {
+      "id": "main",
+      "name": "Main programme",
+      "start": "2027-01-16",
+      "end": null,
+      "sessions_planned": 5,
+      "rir": "2 to 3",
+      "days": {
+        "Saturday": "main_upper",
+        "Sunday": "main_lower",
+        "Monday": "main_push",
+        "Tuesday": "main_pull",
+        "Wednesday": "main_legs",
+        "Thursday": "rest_thursday_main",
+        "Friday": "rest_friday_main"
+      }
+    }
+  ],
+  "mobility": {
+    "morning": {
+      "name": "Morning routine",
+      "minutes": 10,
+      "notes": "Gentle and dynamic, to loosen up. Every day.",
+      "moves": [
+        {
+          "time": "1 min",
+          "move": "Neck, shoulder and wrist circles",
+          "details": "Slow circles both ways, easy range"
+        },
+        {
+          "time": "1 min",
+          "move": "Cat-cow",
+          "details": "On all fours, round and arch the back slowly with your breath"
+        },
+        {
+          "time": "1 min",
+          "move": "Thoracic rotations",
+          "details": "On all fours or side-lying, open the top arm to the ceiling, 5 each side"
+        },
+        {
+          "time": "1 min",
+          "move": "Hip circles and world's greatest stretch",
+          "details": "Big slow circles, then a lunge with rotation, 3 each side"
+        },
+        {
+          "time": "1 min",
+          "move": "Leg swings",
+          "details": "Hold a wall, swing front to back then side to side, 10 each leg"
+        },
+        {
+          "time": "1 min",
+          "move": "Ankle rocks and calf raises",
+          "details": "Knee over toes in a half-kneeling position, then slow calf raises"
+        },
+        {
+          "time": "1 min",
+          "move": "Bodyweight squats to a comfortable depth",
+          "details": "Hold a support if needed, heels down"
+        },
+        {
+          "time": "1 min",
+          "move": "Glute bridges",
+          "details": "Squeeze at the top, 10 reps"
+        },
+        {
+          "time": "2 min",
+          "move": "Easy walk or marching on the spot",
+          "details": "Finish warm and loose, not tired"
+        }
+      ]
+    },
+    "night": {
+      "name": "Night routine",
+      "minutes": 10,
+      "notes": "Calmer, longer holds, led by slow breathing. Every day.",
+      "moves": [
+        {
+          "time": "1 min",
+          "move": "Slow breathing",
+          "details": "In for 4 counts, out for 6, lying on your back"
+        },
+        {
+          "time": "1 min",
+          "move": "Hamstrings, lying with a strap",
+          "details": "Leg up a wall or held with a strap, gentle pull"
+        },
+        {
+          "time": "1 min each side",
+          "move": "Half-kneeling hip flexor stretch",
+          "details": "Tuck the pelvis under, squeeze the back glute"
+        },
+        {
+          "time": "1 min each side",
+          "move": "Figure-4 glute stretch",
+          "details": "Lying down, ankle across the other knee, draw the legs in"
+        },
+        {
+          "time": "1 min",
+          "move": "Doorway pec stretch",
+          "details": "Forearm on the frame, step through gently"
+        },
+        {
+          "time": "1 min",
+          "move": "Lat stretch on a bench or chair",
+          "details": "Kneel, hands on the seat, sit hips back"
+        },
+        {
+          "time": "1 min",
+          "move": "Calf stretch at a wall",
+          "details": "Back heel down, knee straight, then slightly bent"
+        },
+        {
+          "time": "1–2 min",
+          "move": "Optional foam rolling for knots",
+          "details": "Slow passes over tight spots, pause 20 to 30 s on a tender spot, never on joints"
+        },
+        {
+          "time": "1 min",
+          "move": "Slow breathing to finish",
+          "details": "Long exhales, let the body settle before sleep"
+        }
+      ]
+    },
+    "post_gym": {
+      "full_body": {
+        "name": "Full body post-gym stretch",
+        "minutes": "8 to 10",
+        "moves": [
+          {
+            "time": "45 s",
+            "move": "Doorway pec stretch",
+            "details": "Gentle, chest open"
+          },
+          {
+            "time": "45 s",
+            "move": "Lat stretch on a bench",
+            "details": "Sit hips back, breathe"
+          },
+          {
+            "time": "45 s each side",
+            "move": "Half-kneeling hip flexor stretch",
+            "details": "Pelvis tucked"
+          },
+          {
+            "time": "45 s",
+            "move": "Hamstring stretch, lying with a strap",
+            "details": "Easy pull, no bouncing"
+          },
+          {
+            "time": "45 s each side",
+            "move": "Couch or quad stretch",
+            "details": "Squeeze the glute, stay tall"
+          },
+          {
+            "time": "45 s",
+            "move": "Calf stretch at a wall",
+            "details": "Heel down"
+          },
+          {
+            "time": "1 min",
+            "move": "Child's pose with side reach",
+            "details": "Reach each arm to the side"
+          }
+        ]
+      },
+      "upper": {
+        "name": "Upper body post-gym stretch",
+        "minutes": "8 to 10",
+        "moves": [
+          {
+            "time": "1 min",
+            "move": "Doorway pec stretch",
+            "details": "Forearm on the frame, step through gently"
+          },
+          {
+            "time": "1 min",
+            "move": "Lat stretch on a bench",
+            "details": "Sit hips back, long spine"
+          },
+          {
+            "time": "45 s each side",
+            "move": "Cross-body shoulder stretch",
+            "details": "Pull the arm across, shoulder down"
+          },
+          {
+            "time": "45 s",
+            "move": "Overhead triceps stretch",
+            "details": "Elbow up, gentle pull"
+          },
+          {
+            "time": "45 s",
+            "move": "Biceps and forearm stretch at a wall",
+            "details": "Palm on wall, fingers down, turn away slowly"
+          },
+          {
+            "time": "1 min",
+            "move": "Thoracic extension over a foam roller",
+            "details": "Support your head, breathe into the upper back"
+          }
+        ]
+      },
+      "lower": {
+        "name": "Lower body post-gym stretch",
+        "minutes": "8 to 10",
+        "moves": [
+          {
+            "time": "1 min each side",
+            "move": "Couch or quad stretch",
+            "details": "Squeeze the glute, stay tall"
+          },
+          {
+            "time": "1 min",
+            "move": "Hamstring stretch, lying with a strap",
+            "details": "Easy pull, slight bend in the knee if needed"
+          },
+          {
+            "time": "1 min each side",
+            "move": "Figure-4 glute stretch",
+            "details": "Draw the legs in gently"
+          },
+          {
+            "time": "45 s each side",
+            "move": "Half-kneeling hip flexor stretch",
+            "details": "Pelvis tucked"
+          },
+          {
+            "time": "45 s each leg",
+            "move": "Calf stretch at a wall",
+            "details": "Heel down"
+          },
+          {
+            "time": "1 min",
+            "move": "Deep squat hold with support",
+            "details": "Hold a rack, comfortable depth, heels down"
+          }
+        ]
+      },
+      "push": {
+        "name": "Push post-gym stretch",
+        "minutes": "8 to 10",
+        "moves": [
+          {
+            "time": "1 min",
+            "move": "Doorway pec stretch",
+            "details": "Gentle, chest open"
+          },
+          {
+            "time": "45 s each side",
+            "move": "Low pec stretch on a rack",
+            "details": "Arm lower, slight turn away"
+          },
+          {
+            "time": "1 min",
+            "move": "Overhead triceps and lat stretch",
+            "details": "Elbow bent behind head, slight side bend"
+          },
+          {
+            "time": "45 s each side",
+            "move": "Front shoulder stretch, hands behind on a bench",
+            "details": "Sink gently, no pinching"
+          },
+          {
+            "time": "1 min",
+            "move": "Thoracic extension over a foam roller",
+            "details": "Breathe into the upper back"
+          },
+          {
+            "time": "1 min",
+            "move": "Child's pose",
+            "details": "Relax shoulders and neck"
+          }
+        ]
+      },
+      "pull": {
+        "name": "Pull post-gym stretch",
+        "minutes": "8 to 10",
+        "moves": [
+          {
+            "time": "1 min",
+            "move": "Lat stretch on a bench",
+            "details": "Sit hips back, long spine"
+          },
+          {
+            "time": "1 min",
+            "move": "Dead hang from a pull-up bar",
+            "details": "Feet on the floor if needed, relax the shoulders; skip if grip is fried"
+          },
+          {
+            "time": "45 s",
+            "move": "Biceps and forearm stretch at a wall",
+            "details": "Palm on wall, fingers down"
+          },
+          {
+            "time": "1 min",
+            "move": "Rear delt and upper back stretch",
+            "details": "Hug yourself or hold a rack and sit back"
+          },
+          {
+            "time": "1 min",
+            "move": "Thoracic rotations, side-lying",
+            "details": "Open the top arm slowly, 5 each side"
+          },
+          {
+            "time": "1 min",
+            "move": "Child's pose with side reach",
+            "details": "Reach each arm to the side"
+          }
+        ]
+      },
+      "legs": {
+        "name": "Legs post-gym stretch",
+        "minutes": "8 to 10",
+        "moves": [
+          {
+            "time": "1 min each side",
+            "move": "Couch or quad stretch",
+            "details": "Squeeze the glute, stay tall"
+          },
+          {
+            "time": "1 min",
+            "move": "Hamstring stretch, lying with a strap",
+            "details": "Easy pull, no bouncing"
+          },
+          {
+            "time": "1 min each side",
+            "move": "Figure-4 glute stretch",
+            "details": "Draw the legs in gently"
+          },
+          {
+            "time": "1 min each side",
+            "move": "Half-kneeling hip flexor stretch",
+            "details": "Pelvis tucked"
+          },
+          {
+            "time": "45 s each side",
+            "move": "Adductor rock-backs",
+            "details": "On all fours, one leg out to the side, sit hips back"
+          },
+          {
+            "time": "1 min",
+            "move": "Calf stretch on a step",
+            "details": "Heels drop below the step, gentle"
+          }
+        ]
+      }
+    },
+    "thursday": {
+      "name": "Rest-day mobility workout",
+      "minutes": "30 to 45",
+      "notes": "Thursday. Progression: each week, hold 5 to 10 s longer or add a little range where it stays comfortable. Every 4 weeks, retest comfortable range, such as how close the hands get to the floor in a forward fold or how far the knee reaches in the knee-to-wall test. If a muscle knots up badly, roll it gently and use easy movement rather than forcing a stretch.",
+      "moves": [
+        {
+          "amount": "8–10 min",
+          "move": "Foam rolling",
+          "details": "Quads, glutes, hamstrings, calves, upper back and lats, 1 to 2 min each, slow, pause on knots"
+        },
+        {
+          "amount": "3 × 45–60 s",
+          "move": "Deep goblet squat hold",
+          "details": "Hold a light dumbbell at the chest or a rack, heels down, comfortable depth"
+        },
+        {
+          "amount": "2 × 60–90 s each side",
+          "move": "Couch stretch",
+          "details": "Back knee near a wall, squeeze the glute, stay tall"
+        },
+        {
+          "amount": "2 × 10 each leg",
+          "move": "Elephant walks",
+          "details": "Hands towards the floor, straighten one knee at a time, soft knees are fine"
+        },
+        {
+          "amount": "3 × 45–60 s",
+          "move": "Pancake or straddle sit",
+          "details": "Sit tall, hinge forward from the hips, only as far as is comfortable"
+        },
+        {
+          "amount": "3 rounds each leg",
+          "move": "Hamstring contract-relax",
+          "details": "Stretch to gentle tension, push the heel down for 5 s, relax and ease a little further for 10 s"
+        },
+        {
+          "amount": "3 × 10 each side",
+          "move": "Knee-to-wall ankle dorsiflexion",
+          "details": "Drive the knee towards the wall without the heel lifting, move the foot back as it gets easier"
+        },
+        {
+          "amount": "2 × 5",
+          "move": "Jefferson curl, optional and very light",
+          "details": "Only with an empty bar or 2 to 5 kg, roll down one vertebra at a time, slow; skip it if your back feels unhappy"
+        },
+        {
+          "amount": "3–5 min",
+          "move": "Relaxed breathing",
+          "details": "Long exhales to finish"
+        }
+      ]
+    },
+    "after_training_note": "After training: 10 min morning routine, then the session post-gym stretch, and the 10 min night routine.",
+    "pain_rule": "Stop a movement that causes sharp or joint pain; a dull burn or ache in the working muscle is normal. Injury or health condition: check with a doctor or physio first.",
+    "stretch_rule": "Gentle, to mild tension only, never into pain; ease off if sharp or pinchy."
+  },
+  "nutrition": {
+    "daily_targets": {
+      "energy_kcal": 3050,
+      "energy_note": "About 3,050 kcal/day, the same on rest days",
+      "protein_g": 245,
+      "protein_note": "About 245 g/day (deliberately high buffer)",
+      "carbohydrate_g": 325,
+      "fat_g": 85,
+      "weight_gain_kg_per_week": 0.5,
+      "same_on_rest_days": true
+    },
+    "training_day": {
+      "totals_note": "About 3,050 kcal · 246 g protein · 326 g carbohydrate · 85 g fat",
+      "meals": [
+        {
+          "time": "05:00",
+          "item": "Meal 1",
+          "details": "40 g protein · 55 g carbohydrate · 22 g fat. Add whole eggs, nut butter or full-fat dairy"
+        },
+        {
+          "time": "09:30",
+          "item": "Meal 2, pre-workout",
+          "details": "35 g protein · 55 g carbohydrate · 8 g fat. About 2 to 2.5 hours before training; keep fibre and fat low"
+        },
+        {
+          "time": "12:00",
+          "item": "Intra-workout shake",
+          "details": "31 g protein · 46 g carbohydrate · 0 g fat. Sip from warm-up through the working sets",
+          "until": "14:00"
+        },
+        {
+          "time": "14:15",
+          "item": "Lunch, after training",
+          "details": "38 g protein · 70 g carbohydrate · 10 g fat"
+        },
+        {
+          "time": "16:30",
+          "item": "Meal 4, cold and train-friendly",
+          "details": "32 g protein · 55 g carbohydrate · 10 g fat"
+        },
+        {
+          "time": "18:00",
+          "item": "Dinner, 18:00 or 19:00 to 20:00",
+          "details": "30 g protein · 35 g carbohydrate · 26 g fat or more. Add olive oil, avocado or nuts"
+        },
+        {
+          "time": "Bed",
+          "item": "Casein shake",
+          "details": "40 g protein · 10 g carbohydrate · 9 g fat. Mix with full-fat milk, or add a spoon of nut butter. Optional 5 g creatine"
+        }
+      ]
+    },
+    "rest_day": {
+      "totals_note": "About 3,050 kcal · 245 g protein · 325 g carbohydrate · 85 g fat",
+      "meals": [
+        {
+          "time": "05:00",
+          "item": "Meal 1",
+          "details": "40 g protein · 60 g carbohydrate · 22 g fat. Add whole eggs, nut butter or full-fat dairy"
+        },
+        {
+          "time": "07:30",
+          "item": "Meal 2",
+          "details": "40 g protein · 60 g carbohydrate · 10 g fat"
+        },
+        {
+          "time": "12:00",
+          "item": "Lunch",
+          "details": "45 g protein · 75 g carbohydrate · 12 g fat"
+        },
+        {
+          "time": "16:30",
+          "item": "Meal 4, cold and train-friendly",
+          "details": "40 g protein · 60 g carbohydrate · 10 g fat"
+        },
+        {
+          "time": "18:00",
+          "item": "Dinner, 18:00 or 19:00 to 20:00",
+          "details": "40 g protein · 60 g carbohydrate · 23 g fat or more. Add olive oil, avocado or nuts"
+        },
+        {
+          "time": "Bed",
+          "item": "Casein shake",
+          "details": "40 g protein · 10 g carbohydrate · 8 g fat. Mix with full-fat milk, or add a spoon of nut butter. Optional 5 g creatine"
+        }
+      ]
+    },
+    "shake": [
+      "Start with about 500 mL cold water in a large bottle.",
+      "Add 30 g dextrose and 25 g agave syrup; shake or stir until evenly mixed.",
+      "Add 35 to 40 g whey; shake gently to keep the foam down.",
+      "Top up to 1 L with cold water; add a pinch of salt; sip from warm-up through the main working sets."
+    ],
+    "protein_gap_note": "Every gap between protein feeds is about 5 hours or less.",
+    "creatine_water_note": "Creatine can cause 1 to 2 kg of harmless water gain inside muscle, which matters when reading the weight trend."
+  },
+  "supplements": {
+    "stack": [
+      {
+        "name": "Creatine monohydrate",
+        "dose": "3 to 5 g daily (schedule uses 5 g), any time, every day including rest days",
+        "status": "Keep, unchanged"
+      },
+      {
+        "name": "Ashwagandha root extract",
+        "dose": "300 to 600 mg with dinner; 8 weeks on, 2 to 4 weeks off",
+        "status": "Keep, evening, cycled"
+      },
+      {
+        "name": "Citicoline (if used)",
+        "dose": "250 to 500 mg with breakfast",
+        "status": "Replaces other choline forms"
+      },
+      {
+        "name": "Guarana or caffeine",
+        "dose": "About 50 to 150 mg caffeine, 30 to 60 min before training",
+        "status": "Keep only as pre-workout caffeine. Last caffeine of the day; keep caffeine before about 13:00"
+      },
+      {
+        "name": "Panax ginseng (optional)",
+        "dose": "200 to 400 mg extract with breakfast, training days or as needed",
+        "status": "Optional, sparingly. Only if not taking guarana that day; not in the evening"
+      },
+      {
+        "name": "Omega-3 fish oil",
+        "dose": "1 to 2 g EPA + DHA with a meal that has fat",
+        "status": "Add"
+      },
+      {
+        "name": "Vitamin D3",
+        "dose": "1,000 to 2,000 IU with a meal that has fat",
+        "status": "Only if low (test first)"
+      },
+      {
+        "name": "Magnesium (optional)",
+        "dose": "200 to 400 mg elemental, as glycinate, before bed",
+        "status": "Add (optional)"
+      },
+      {
+        "name": "Inositol",
+        "dose": "—",
+        "status": "Drop"
+      },
+      {
+        "name": "Zinc",
+        "dose": "10 to 15 mg only if diet is low or a blood test shows low zinc",
+        "status": "Not in the stack by default"
+      }
+    ],
+    "training_day": [
+      {
+        "time": "05:00, breakfast",
+        "take": "Citicoline 250 to 500 mg (if used). Omega-3 and vitamin D3 with the meal. Ginseng only if not taking guarana today."
+      },
+      {
+        "time": "11:00 to 11:30, pre-workout",
+        "take": "Guarana or caffeine, 30 to 60 minutes before training. Last caffeine of the day."
+      },
+      {
+        "time": "12:00 to 14:00, training",
+        "take": "Creatine 5 g in the intra-workout shake (any time works, just convenient)."
+      },
+      {
+        "time": "About 18:00 to 19:00, dinner",
+        "take": "Ashwagandha 300 to 600 mg with food."
+      },
+      {
+        "time": "Before bed, with casein",
+        "take": "Magnesium glycinate (if used). Nothing stimulating."
+      }
+    ],
+    "rest_day": [
+      {
+        "time": "05:00, breakfast",
+        "take": "Citicoline (if used), omega-3, vitamin D3. Skip guarana, or have at most a morning coffee."
+      },
+      {
+        "time": "Midday",
+        "take": "Creatine 5 g with lunch."
+      },
+      {
+        "time": "About 18:00 to 19:00, dinner",
+        "take": "Ashwagandha 300 to 600 mg with food."
+      },
+      {
+        "time": "Before bed, with casein",
+        "take": "Magnesium glycinate (if used)."
+      }
+    ],
+    "notes": [
+      "Stimulant stacking: pick one stimulant a day; keep daily caffeine total under 400 mg.",
+      "For the first week of the ramp-up, stimulants aren't needed at all.",
+      "Never propose changing creatine dose.",
+      "Never schedule guarana or caffeine after about 13:00, and never pair ginseng with guarana on the same day.",
+      "Do not include inositol."
+    ],
+    "ashwagandha": {
+      "on_weeks": 8,
+      "off_weeks_range": [
+        2,
+        4
+      ]
+    }
+  },
+  "travel_swaps": {
+    "hotel_gym": [
+      {
+        "gym": "Bench or chest press",
+        "swap": "Dumbbell bench or floor press, push-ups"
+      },
+      {
+        "gym": "Barbell row, cable row",
+        "swap": "One-arm dumbbell row on a bench"
+      },
+      {
+        "gym": "Lat pulldown",
+        "swap": "Pull-ups, or dumbbell pullover"
+      },
+      {
+        "gym": "Shoulder press",
+        "swap": "Seated dumbbell press"
+      },
+      {
+        "gym": "Lateral or rear raise",
+        "swap": "Dumbbell raises, same reps"
+      },
+      {
+        "gym": "Cables for arms",
+        "swap": "Dumbbell curls and overhead extensions"
+      },
+      {
+        "gym": "Back squat, hack squat",
+        "swap": "Goblet squat, tempo 3 s down"
+      },
+      {
+        "gym": "Romanian deadlift",
+        "swap": "Dumbbell Romanian deadlift"
+      },
+      {
+        "gym": "Leg press, leg curl",
+        "swap": "Split squats, sliding or towel leg curls"
+      },
+      {
+        "gym": "Leg extension",
+        "swap": "Reverse lunges"
+      },
+      {
+        "gym": "Hip thrust",
+        "swap": "Dumbbell glute bridge"
+      },
+      {
+        "gym": "Calf machine",
+        "swap": "Single-leg calf raise on a step"
+      }
+    ],
+    "hotel_notes": "Keep the same days, sets, reps and progression rule. With light dumbbells, slow the lowering to 3 seconds and stop closer to failure.",
+    "no_gym": "Push-ups, pike push-ups, a backpack row if you can anchor one, split squats, single-leg Romanian deadlifts and glute bridges, at the same sets and with higher reps."
+  },
+  "progression": {
+    "starting_weights": "Pick a weight where you finish each set with 2 to 3 reps left in the tank and good form.",
+    "rule": "Work within the rep range. Once you hit the top of the range on every set, add the smallest weight increase next session (usually 1 to 2.5 kg for upper body, 2.5 to 5 kg for lower body), then build the reps back up.",
+    "form_first": "If form breaks down, keep the weight the same.",
+    "upper_increment_kg": [
+      1,
+      2.5
+    ],
+    "lower_increment_kg": [
+      2.5,
+      5
+    ]
+  },
+  "deload": {
+    "window": "every 6 to 8 weeks, or sooner if lifts stall for two weeks in a row or you feel run down",
+    "prescription": "Keep the same exercises, do about half the sets and use roughly 10 to 20% less weight, for one week.",
+    "sleep": "Aim for 7 to 9 hours of sleep a night.",
+    "sets_fraction": 0.5,
+    "weight_reduction": [
+      0.1,
+      0.2
+    ]
+  },
+  "readiness": {
+    "protocol": "Each morning, after waking and before caffeine, test the dominant hand with a hand dynamometer. Take the best of 3 squeezes; use the same time and position each day.",
+    "baseline_readings": 7,
+    "train_as_planned_pct": -5,
+    "train_lighter_pct": -10,
+    "soreness_poor_from": 4,
+    "sleep_poor_to": 2,
+    "safety": "A practical rule of thumb, not a validated medical test. Adjust the thresholds after a few weeks of readings.",
+    "lighter": "Drop 1 set per exercise, +1 to 2 reps in reserve",
+    "recovery": "Mobility/rest, or move the session"
+  },
+  "safety": "Plans are a starting point, not medical advice; readiness is a rule of thumb, not a validated medical test."
+}

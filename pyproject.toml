@@ -16,7 +16,8 @@ dependencies = [
 sebastian = "sebastian.__main__:main"
 
 [tool.setuptools]
-packages = ["sebastian"]
+packages = ["sebastian", "sebastian.fitness"]
 
 [tool.setuptools.package-data]
 sebastian = ["static/*"]
+"sebastian.fitness" = ["program.json"]

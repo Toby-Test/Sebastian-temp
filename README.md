@@ -15,6 +15,7 @@ Sebastian is a private personal butler. It keeps its memory and logs on the HP P
 - Optionally hears spoken messages on the phone page. Speech is transcribed on the ProDesk. A spoken yes never approves anything.
 - Shows Android notifications for the morning brief, pending approvals and other attention items. A notification only opens the phone page.
 - Coaches daily learning, mental training, physical training, macros, workouts and fitness goals from manual phone entry, using the profile and goal phase kept in the local store.
+- Shows today's training programme, readiness, mobility, food and supplements on the Coach tab and in the morning brief.
 
 ## Install on the ProDesk
 
@@ -62,6 +63,8 @@ Use the tabs on the page, or type commands in Chat. Type `help` for the full lis
 | `macros 2500 180 280 70` | Record today's kcal, protein, carbohydrate and fat |
 | `weigh 80` / `measure waist 82` | Record weight or another measurement |
 | `set squat 5 100 felt steady` | Record how a set went |
+| `today` | Show today's session, readiness, food and supplements |
+| `checkin grip 55 soreness 2 sleep 4` | Record the morning grip, soreness and sleep |
 
 Anything else is answered by the reasoning model.
 
@@ -87,11 +90,11 @@ Replies and the brief can still be read aloud with Rupert, or Hugh if Rupert is 
 
 ## Coach
 
-Use the Coach tab to keep the profile and goal phase, log daily macros against the stored targets, record weight and other measurements, and note how sets went. You can also type `macros`, `weigh`, `measure`, `set` or another coaching command in Chat.
+Use the Coach tab to see today's session from the ramp-up or main programme, record the morning grip check-in, log daily macros, record weight and other measurements, and note how sets went. You can also type `today`, `checkin`, `macros`, `weigh`, `measure`, `set` or another coaching command in Chat.
 
-The profile, measurements, macros and training notes stay in the local store. They are not kept in this repository. Load a profile from a JSON file outside the checkout with `sebastian coach-load /path/to/coach-profile.json`.
+The programme tables live in the code. Your check-ins, profile, measurements, macros and training notes stay in the local store. They are not kept in this repository. Load a profile from a JSON file outside the checkout with `sebastian coach-load /path/to/coach-profile.json`.
 
-If you say you are sore or too tired, Sebastian proposes a lighter session for that day. An unsigned plan can take that lighter session at once. A signed-off plan waits for your approval. If a tracked goal stops moving for seven days, Sebastian proposes a changed approach. An unsigned plan is updated at once. A signed-off plan waits for your approval. The morning brief mentions coaching only when it is already a task or an attention item.
+Readiness, calorie changes, progression and deload suggestions are worked out locally. The reasoning model may explain them and cannot override them. If grip readiness says train lighter, today's session drops one set per exercise. If you say you are sore or too tired, Sebastian can still propose a lighter session for that day. An unsigned plan can take that lighter session at once. A signed-off plan waits for your approval. If a tracked goal stops moving for seven days, Sebastian proposes a changed approach. An unsigned plan is updated at once. A signed-off plan waits for your approval. The morning brief includes today's training. Workout delivery and logging stay on this phone page. openGym can be added later if you set it up.
 
 ## Voice
 

@@ -345,7 +345,8 @@ class BriefTests(Base):
         self.store.add_goal("Quiet long-range aim", long_range=True)
         text = self.app.briefer.prepare()["text"]
         for expected in ("Good morning", "Monday 28 December 2026", "Call the bank", "Sort receipts",
-                         "Plan the week", "Tidy notes", "Passport renewal", "Renew a subscription"):
+                         "Plan the week", "Tidy notes", "Passport renewal", "Renew a subscription",
+                         "Today's training", "Week 2 ramp-up", "Upper body"):
             self.assertIn(expected, text)
         self.assertNotIn("Quiet long-range aim", text)
         self.assertEqual(len(self.store.log_entries("brief")), 1)
@@ -358,7 +359,10 @@ class BriefTests(Base):
         self.assertFalse(self.app.briefer.tick())
 
     def test_empty_brief(self):
-        self.assertIn("Nothing is waiting", self.app.briefer.build()["text"])
+        text = self.app.briefer.build()["text"]
+        self.assertIn("Today's training", text)
+        self.assertIn("Week 2 ramp-up", text)
+        self.assertIn("Upper body", text)
 
 
 class ButlerTests(Base):
@@ -506,6 +510,18 @@ class CoachTests(Base):
         inside = Path(__file__).resolve().parent.parent / "coach-profile.json"
         with self.assertRaises(ValueError):
             self.app.coach.load_profile_file(inside)
+
+    def test_today_plan_and_checkin(self):
+        state = self.app.state()["coach"]["today_plan"]
+        self.assertEqual(state["phase"], "Week 2 ramp-up")
+        self.assertEqual(state["session_name"], "Upper body")
+        self.assertEqual(state["day_type"], "Training")
+        reply = self.say("checkin grip 55 soreness 2 sleep 4 weight 74")
+        self.assertIn("Readiness: phase plan", reply)
+        self.assertEqual(self.store.fitness_checkin("2026-12-28")["grip_kg"], 55.0)
+        self.assertIn("Barbell bench press", self.say("today"))
+        self.app.butler.act("log_checkin", {"grip_kg": 54, "soreness": 2, "sleep": 4})
+        self.assertEqual(self.store.fitness_checkin("2026-12-28")["grip_kg"], 54.0)
 
 
 class NotifyAndSpeechTests(Base):
