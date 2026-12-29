@@ -4,6 +4,9 @@ from __future__ import annotations
 
 import json
 import re
+import select
+import socket
+import threading
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
@@ -13,7 +16,7 @@ from .butler import clean, number
 from .listen import ListenError
 from .notify import alerts
 from .store import NotFound
-from .voice import VoiceError
+from .voice import VoiceError, parts
 
 HOST = "127.0.0.1"
 MAX_BODY = 32 * 1024
@@ -59,11 +62,11 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, format, *args):  # noqa: A002
         pass  # Keep request details out of the system journal.
 
-    def _send(self, status: int, body: bytes, content_type: str) -> None:
+    def _send(self, status: int, body: bytes, content_type: str, extra: dict[str, str] | None = None) -> None:
         self.send_response(status)
         self.send_header("Content-Type", content_type)
         self.send_header("Content-Length", str(len(body)))
-        for name, value in SECURITY_HEADERS.items():
+        for name, value in {**SECURITY_HEADERS, **(extra or {})}.items():
             self.send_header(name, value)
         self.end_headers()
         self.wfile.write(body)
@@ -150,12 +153,7 @@ class Handler(BaseHTTPRequestHandler):
                 if self.app.voice is None:
                     self._error(HTTPStatus.NOT_FOUND, "Voice is not switched on.")
                     return
-                text = clean(body.get("text"), 8000)
-                audio = self.app.voice.speak(text)
-                voice = self.app.voice
-                self.app.store.log("voice", event="spoken", characters=len(text),
-                                   voice=getattr(voice, "last_used", voice.name))
-                self._send(200, audio, self.app.voice.content_type)
+                self._speak(body)
                 return
             if path == "/api/chat":
                 message = self.app.butler.converse(body.get("text"))
@@ -210,6 +208,40 @@ class Handler(BaseHTTPRequestHandler):
             return decided["outcome"]
         raise ValueError("I don't recognise that action.")
 
+    def _speak(self, body: dict) -> None:
+        voice, log = self.app.voice, self.app.store.log
+        text = clean(body.get("text"), 8000)
+        pieces = parts(text)
+        part = body.get("part")
+        if part is not None and (type(part) is not int or not 0 <= part < len(pieces)):
+            raise ValueError("That part of the passage does not exist.")
+        with self.server.speaking:  # type: ignore[attr-defined]
+            if self._gone():
+                self.close_connection = True
+                return
+            try:
+                if part:
+                    audio = getattr(voice, "carry_on", voice.speak)(pieces[part])
+                else:
+                    audio = voice.speak(text if part is None else pieces[0])
+            except VoiceError:
+                log("voice", event="failed", part=part or 0)
+                raise
+        if not part:
+            log("voice", event="spoken", characters=len(text), voice=getattr(voice, "last_used", voice.name))
+        try:
+            self._send(200, audio, voice.content_type, {"X-Speech-Parts": str(len(pieces))})
+        except ConnectionError:
+            self.close_connection = True
+            log("voice", event="not delivered", part=part or 0)
+
+    def _gone(self) -> bool:
+        """Whether the page gave up while this request waited its turn."""
+        try:
+            return bool(select.select([self.connection], [], [], 0)[0]) and not self.connection.recv(1, socket.MSG_PEEK)
+        except OSError:
+            return True
+
     def _listen(self, wav: bytes) -> None:
         if self.app.listener is None:
             self._error(HTTPStatus.NOT_FOUND, "Speech recognition is not switched on.")
@@ -236,6 +268,7 @@ class Server(ThreadingHTTPServer):
 
     def __init__(self, app: Sebastian, port: int):
         self.app = app
+        self.speaking = threading.Lock()
         super().__init__((HOST, port), Handler)
 
 

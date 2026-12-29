@@ -23,6 +23,7 @@ MIN_SPEED = 1.0  # seconds of audio made per second of work
 COOLDOWN = 15 * 60  # how long to stay on the backup after a fallback
 MAX_SPEECH = 3000
 CHUNK_CHARS = 280
+PART_CHARS = 120  # the page plays one part while the next is made, so sound starts early
 MAX_AUDIO = 60 * 1024 * 1024
 MAX_CLONE = 20 * 1024 * 1024
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -78,6 +79,10 @@ def chunks(text: str, limit: int = CHUNK_CHARS) -> list[str]:
     if current:
         pieces.append(current)
     return pieces
+
+
+def parts(text: str) -> list[str]:
+    return chunks(speakable(text), PART_CHARS)
 
 
 def to_wav(pcm: bytes, rate: int) -> bytes:
@@ -260,22 +265,29 @@ class FallbackVoice:
         self.last_used = primary.name
         self._resume_at = 0.0
         self._lock = threading.Lock()
-        if hasattr(primary, "min_speed"):
-            primary.min_speed = min_speed
 
     @property
     def name(self) -> str:
         return self.primary.name
 
     def speak(self, text: str) -> bytes:
+        return self._speak(text, use_primary=self.clock() >= self._resume_at, min_speed=self.min_speed)
+
+    def carry_on(self, text: str) -> bytes:
+        """Speak a later part of a passage in the voice that began it, unless that voice fails."""
+        return self._speak(text, use_primary=self.last_used == self.primary.name, min_speed=0.0)
+
+    def _speak(self, text: str, use_primary: bool, min_speed: float) -> bytes:
         text = speakable(text)
         with self._lock:
-            if self.clock() >= self._resume_at:
+            if use_primary:
+                if hasattr(self.primary, "min_speed"):
+                    self.primary.min_speed = min_speed
                 started = self.clock()
                 try:
                     audio = self.primary.speak(text)
                     elapsed = self.clock() - started
-                    if elapsed >= 3 and wav_seconds(audio) / elapsed < self.min_speed:
+                    if elapsed >= 3 and wav_seconds(audio) / elapsed < min_speed:
                         raise VoiceTooSlow("too slow")
                     self.last_used = self.primary.name
                     self.content_type = self.primary.content_type

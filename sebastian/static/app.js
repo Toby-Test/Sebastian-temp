@@ -3,7 +3,7 @@
 const VIEWS = ["brief", "chat", "tasks", "coach", "approvals", "more"];
 let state = null;
 let view = "brief";
-let audio = null;
+let speech = null;
 let toastTimer = null;
 let sending = false;
 let recording = null;
@@ -38,7 +38,7 @@ function toast(message, error = false) {
   toastTimer = setTimeout(() => { box.hidden = true; }, error ? 6000 : 3500);
 }
 
-async function api(path, body, raw) {
+async function api(path, body, raw, signal) {
   const options = body === undefined && raw === undefined ? {} : raw !== undefined ? {
     method: "POST",
     headers: { "Content-Type": "audio/wav", "X-Sebastian": "1" },
@@ -50,21 +50,21 @@ async function api(path, body, raw) {
   };
   let response;
   try {
-    response = await fetch(path, options);
+    response = await fetch(path, { ...options, signal });
   } catch {
     throw new Error("I can't reach Sebastian. Please check that Tailscale is connected.");
   }
   if (!response.ok) {
     let message = "Something went wrong.";
     try { message = (await response.json()).error || message; } catch { /* keep default */ }
-    throw new Error(message);
+    throw Object.assign(new Error(message), { answered: true });
   }
   return response;
 }
 
 // An installed page can stay open through an update and keep running the old script.
 function unsaved() {
-  return recording || audio || $("chat-input").value || Object.values(drafts).some(Boolean);
+  return recording || speech || $("chat-input").value || Object.values(drafts).some(Boolean);
 }
 
 async function refresh() {
@@ -150,33 +150,115 @@ async function submitDraft(action, values, keys) {
 
 // Voice
 
+const PART_TIMEOUT = 90000;
+const START_TIMEOUT = 15000;
+
 function stopVoice() {
-  if (audio) {
-    audio.pause();
-    URL.revokeObjectURL(audio.src);
-    audio = null;
+  if (speech) {
+    const run = speech;
+    speech = null;
+    run.abort.abort();
+    run.finish?.();
+    run.player.pause();
+    run.wake?.release().catch(() => {});
   }
   $("stop-voice").hidden = true;
 }
 
-async function speak(text) {
-  stopVoice();
-  toast("Preparing my voice…");
+function showSpeech(preparing) {
+  speech.preparing = preparing;
+  $("stop-voice").textContent = preparing ? "Preparing… Stop" : "Stop";
+  $("stop-voice").hidden = false;
+}
+
+async function fetchPart(run, part, tries = 3) {
+  const attempt = new AbortController();
+  const cancel = () => attempt.abort();
+  run.abort.signal.addEventListener("abort", cancel);
+  const timer = setTimeout(cancel, PART_TIMEOUT);
   try {
-    const blob = await (await api("/api/speak", { text })).blob();
-    audio = new Audio(URL.createObjectURL(blob));
-    audio.addEventListener("ended", stopVoice);
-    $("stop-voice").hidden = false;
-    $("toast").hidden = true;
-    await audio.play();
+    const response = await api("/api/speak", { text: run.text, part }, undefined, attempt.signal);
+    run.total = Number(response.headers.get("X-Speech-Parts")) || 1;
+    return await response.blob();
   } catch (err) {
+    if (err.answered || tries <= 1 || speech !== run) {
+      throw err.answered ? err : new Error("I lost the connection while reading. Please check that Tailscale is connected.");
+    }
+  } finally {
+    clearTimeout(timer);
+    run.abort.signal.removeEventListener("abort", cancel);
+  }
+  await new Promise((resolve) => setTimeout(resolve, 1000));
+  return fetchPart(run, part, tries - 1);
+}
+
+// Parts are made one after another without waiting for playback, so a slow machine can build a lead.
+function makeParts(run, part = 0) {
+  run.made[part] = fetchPart(run, part).then((blob) => {
+    if (speech === run && part + 1 < run.total) makeParts(run, part + 1);
+    return blob;
+  });
+  run.made[part].catch(() => {}); // Reported when this part's turn to play comes.
+}
+
+async function playPart(run, blob) {
+  const url = URL.createObjectURL(blob);
+  const { player } = run;
+  let timer;
+  try {
+    await new Promise((resolve, reject) => {
+      const broken = () => reject(new Error("This phone could not play the sound I made."));
+      run.finish = resolve;
+      timer = setTimeout(() => reject(new Error("The sound did not start on this phone.")), START_TIMEOUT);
+      player.onended = resolve;
+      player.onerror = broken;
+      player.onplaying = () => { clearTimeout(timer); if (speech === run) showSpeech(false); };
+      player.onpause = () => { if (!player.ended) reject(new Error("The sound was interrupted.")); };
+      player.src = url;
+      player.play().catch((err) => (err.name === "NotAllowedError"
+        ? reject(new Error("Your browser blocked the sound. Please tap Read aloud again.")) : broken()));
+    });
+  } finally {
+    clearTimeout(timer);
+    player.onended = player.onerror = player.onplaying = player.onpause = null;
+    URL.revokeObjectURL(url);
+  }
+}
+
+async function speak(text) {
+  if (speech?.preparing && speech.text === text) return;
+  stopVoice();
+  $("voice-error").hidden = true;
+  $("toast").hidden = true;
+  const run = speech = { text, player: new Audio(), abort: new AbortController(), made: [], total: 1 };
+  showSpeech(true);
+  // Starting the player during the tap lets it play later, when the first part is ready.
+  const silence = URL.createObjectURL(encodeWav(new Int16Array(160), 16000));
+  run.player.src = silence;
+  run.player.play().catch(() => {}).finally(() => URL.revokeObjectURL(silence));
+  navigator.wakeLock?.request("screen").then((lock) => {
+    if (speech === run) run.wake = lock; else lock.release();
+  }).catch(() => {});
+  try {
+    makeParts(run);
+    for (let part = 0; part < run.total; part++) {
+      const late = setTimeout(() => { if (speech === run) showSpeech(true); }, 300);
+      const blob = await run.made[part].finally(() => clearTimeout(late));
+      if (speech !== run) return;
+      await playPart(run, blob);
+      if (speech !== run) return;
+    }
     stopVoice();
-    toast(err.message, true);
+  } catch (err) {
+    if (speech !== run) return;
+    stopVoice();
+    $("voice-error").textContent = `${err.message}\nTap to close.`;
+    $("voice-error").hidden = false;
   }
 }
 
 function speakButton(text, cls = "small") {
-  return state.voice ? button("Read aloud", () => speak(text), cls) : null;
+  return state.voice ? button("Read aloud", () => { speak(text); }, cls) : null;
 }
 
 function rememberAlerts(ids) {
@@ -794,6 +876,7 @@ for (const tab of document.querySelectorAll(".tabs button")) {
   tab.addEventListener("click", () => show(tab.dataset.view));
 }
 $("stop-voice").addEventListener("click", stopVoice);
+$("voice-error").addEventListener("click", () => { $("voice-error").hidden = true; });
 $("speak-in").addEventListener("click", toggleSpeak);
 document.addEventListener("visibilitychange", () => {
   const editing = document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName);

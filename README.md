@@ -100,7 +100,9 @@ Readiness, calorie changes, progression and deload suggestions are worked out lo
 
 Rupert runs on ZONOS3-Mini through llama.cpp, and Hugh runs on Phonon 31m. Both stay on the ProDesk. The installer downloads their model files into `~/.local/share/sebastian/voice` and checks each file's checksum.
 
-If Rupert produces speech slower than real time or fails, Sebastian reads that passage with Hugh and keeps using Hugh for 15 minutes before trying Rupert again. `SEBASTIAN_VOICE_MIN_SPEED` sets the threshold in seconds of audio per second of work.
+If Rupert is slower than real time at the start of a passage, or fails, Sebastian reads on with Hugh and keeps using Hugh for 15 minutes before trying Rupert again. `SEBASTIAN_VOICE_MIN_SPEED` sets the threshold in seconds of audio per second of work.
+
+The phone page plays a long passage in short parts, so sound starts after the first part is ready. The button at the top says “Preparing…” until then. If the voice fails, a message stays on the page until you tap it.
 
 To check both voices on the ProDesk:
 

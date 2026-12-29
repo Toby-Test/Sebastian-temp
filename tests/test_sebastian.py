@@ -25,7 +25,7 @@ from sebastian.gateway import (
 from sebastian.store import Store
 from sebastian.listen import ListenError, MockListener, pcm16_mono_16k
 from sebastian.voice import (
-    ENGINES, FallbackVoice, PhononVoice, VoiceError, VoiceTooSlow, ZonosVoice, build_voice, chunks,
+    ENGINES, PART_CHARS, FallbackVoice, PhononVoice, VoiceError, VoiceTooSlow, ZonosVoice, build_voice, chunks,
     load_clone, to_wav, wav_seconds,
 )
 from sebastian.voice_setup import Asset, fetch
@@ -728,6 +728,26 @@ class VoiceTests(unittest.TestCase):
         fast.speak("Hello.")
         self.assertEqual(fast.last_used, "Rupert")
 
+    def test_a_passage_keeps_the_voice_that_began_it(self):
+        now = [0.0]
+        rupert = FakeEngine("Rupert", clock=now, cost=4, length=8)
+        voice = FallbackVoice(rupert, FakeEngine("Hugh"), cooldown=60, clock=lambda: now[0])
+        voice.speak("First part.")
+        rupert.cost = 20
+        voice.carry_on("A slow part.")
+        self.assertEqual(voice.last_used, "Rupert")
+        voice.speak("A new passage.")
+        self.assertEqual(voice.last_used, "Hugh")
+        now[0] += 61
+        voice.carry_on("The cooldown ended partway through.")
+        self.assertEqual(voice.last_used, "Hugh")
+        rupert.cost = 4
+        voice.speak("Another passage.")
+        self.assertEqual(voice.last_used, "Rupert")
+        rupert.fail = VoiceError("down")
+        voice.carry_on("Rupert stopped working.")
+        self.assertEqual(voice.last_used, "Hugh")
+
     def test_both_engines_fail(self):
         voice = FallbackVoice(FakeEngine("Rupert", fail=VoiceError("a")), FakeEngine("Hugh", fail=VoiceError("b")))
         with self.assertRaises(VoiceError):
@@ -809,6 +829,60 @@ class WebTests(Base):
     def test_swapped_voice_engine(self):
         self.app.voice = SimpleNamespace(name="other", content_type="audio/mpeg", speak=lambda text: b"audio")
         self.assertEqual(self.request("POST", "/api/speak", {"text": "hello"}), (200, b"audio"))
+
+    def test_long_passage_is_spoken_in_parts(self):
+        spoken = []
+        self.app.voice = SimpleNamespace(name="other", content_type="audio/wav",
+                                         speak=lambda text: spoken.append(text) or b"audio")
+        text = " ".join(["This is a fairly ordinary sentence."] * 25)
+        conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=10)
+        self.addCleanup(conn.close)
+        conn.request("POST", "/api/speak", json.dumps({"text": text, "part": 0}),
+                     {"Content-Type": "application/json", "X-Sebastian": "1"})
+        response = conn.getresponse()
+        response.read()
+        total = int(response.getheader("X-Speech-Parts"))
+        self.assertGreater(total, 1)
+        self.assertLessEqual(len(spoken[0]), PART_CHARS)
+        for part in range(1, total):
+            self.assertEqual(self.request("POST", "/api/speak", {"text": text, "part": part})[0], 200)
+        self.assertEqual(" ".join(spoken), text)
+        for part in (-1, total, "0", True):
+            self.assertEqual(self.request("POST", "/api/speak", {"text": text, "part": part})[0], 400)
+        self.assertEqual(len(spoken), total)
+
+    def test_abandoned_reads_do_not_queue(self):
+        started, release, spoken = threading.Event(), threading.Event(), []
+        self.addCleanup(release.set)
+
+        def speak(text):
+            spoken.append(text)
+            started.set()
+            release.wait(10)
+            return wav_bytes()
+        self.app.voice = SimpleNamespace(name="other", content_type="audio/wav", speak=speak)
+        headers = {"Content-Type": "application/json", "X-Sebastian": "1"}
+        conns = [http.client.HTTPConnection("127.0.0.1", self.port, timeout=10) for _ in range(3)]
+        conns[0].request("POST", "/api/speak", json.dumps({"text": "First.", "part": 0}), headers)
+        self.assertTrue(started.wait(5))
+        for conn in conns[1:]:
+            conn.request("POST", "/api/speak", json.dumps({"text": "Abandoned.", "part": 0}), headers)
+        time.sleep(0.2)
+        for conn in conns[1:]:
+            conn.close()
+        release.set()
+        self.assertEqual(conns[0].getresponse().status, 200)
+        conns[0].close()
+        self.assertEqual(self.request("POST", "/api/speak", {"text": "Next.", "part": 0})[0], 200)
+        self.assertEqual(spoken, ["First.", "Next."])
+
+    def test_voice_failure_is_reported_and_logged(self):
+        def fail(text):
+            raise VoiceError("My voice is unavailable just now.")
+        self.app.voice = SimpleNamespace(name="other", content_type="audio/wav", speak=fail)
+        status, data = self.request("POST", "/api/speak", {"text": "Hello.", "part": 0})
+        self.assertEqual((status, json.loads(data)["error"]), (503, "My voice is unavailable just now."))
+        self.assertIn("failed", [e["detail"].get("event") for e in self.app.store.log_entries(limit=5)])
 
     def test_alerts_endpoint_does_not_decide(self):
         item = self.app.gate.request("outbound", "Post a note")
